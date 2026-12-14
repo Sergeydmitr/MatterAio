@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 import httpx
@@ -22,8 +23,8 @@ class ReactionsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/reactions")
             self.assertEqual(
-                request.read(),
-                b'{"user_id":"user-1","post_id":"post-1","emoji_name":"thumbsup"}',
+                json.loads(request.read()),
+                {"user_id": "user-1", "post_id": "post-1", "emoji_name": "thumbsup"},
             )
             return httpx.Response(201, json=_reaction_payload())
 

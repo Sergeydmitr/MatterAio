@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 import httpx
@@ -68,7 +69,9 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
         async def handler(request: httpx.Request) -> httpx.Response:
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/posts")
-            self.assertEqual(request.read(), b'{"channel_id":"channel-1","message":"hello"}')
+            self.assertEqual(
+                json.loads(request.read()), {"channel_id": "channel-1", "message": "hello"}
+            )
             return httpx.Response(
                 201,
                 json={
@@ -97,8 +100,12 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/posts")
             self.assertEqual(
-                request.read(),
-                b'{"channel_id":"channel-1","message":"with file","file_ids":["file-1","file-2"]}',
+                json.loads(request.read()),
+                {
+                    "channel_id": "channel-1",
+                    "message": "with file",
+                    "file_ids": ["file-1", "file-2"],
+                },
             )
             return httpx.Response(
                 201,
@@ -136,8 +143,8 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.method, "PUT")
                 self.assertEqual(request.url.path, "/api/v4/posts/post-1")
                 self.assertEqual(
-                    request.read(),
-                    b'{"id":"post-1","message":"updated","is_pinned":true}',
+                    json.loads(request.read()),
+                    {"id": "post-1", "message": "updated", "is_pinned": True},
                 )
                 return httpx.Response(
                     200, json=_post_payload(message="updated") | {"is_pinned": True}
@@ -147,8 +154,7 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.method, "PUT")
                 self.assertEqual(request.url.path, "/api/v4/posts/post-1/patch")
                 self.assertEqual(
-                    request.read(),
-                    b'{"message":"patched","file_ids":["file-1"]}',
+                    json.loads(request.read()), {"message": "patched", "file_ids": ["file-1"]}
                 )
                 return httpx.Response(200, json=_post_payload(message="patched"))
 
@@ -282,8 +288,14 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/teams/team-1/posts/search")
             self.assertEqual(
-                request.read(),
-                b'{"terms":"deploy","is_or_search":true,"time_zone_offset":180,"page":1,"per_page":20}',
+                json.loads(request.read()),
+                {
+                    "terms": "deploy",
+                    "is_or_search": True,
+                    "time_zone_offset": 180,
+                    "page": 1,
+                    "per_page": 20,
+                },
             )
             return httpx.Response(
                 200,
@@ -327,7 +339,7 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
 
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/posts/ids")
-            self.assertEqual(request.read(), b'["post-1","post-2"]')
+            self.assertEqual(json.loads(request.read()), ["post-1", "post-2"])
             return httpx.Response(
                 200,
                 json=[_post_payload("post-1"), _post_payload("post-2", "second")],

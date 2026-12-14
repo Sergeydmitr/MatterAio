@@ -15,8 +15,8 @@ class UsersResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.method, "POST")
                 self.assertNotIn("Authorization", request.headers)
                 self.assertEqual(
-                    request.read(),
-                    b'{"login_id":"alice@example.com","password":"secret","token":"123456"}',
+                    json.loads(request.read()),
+                    {"login_id": "alice@example.com", "password": "secret", "token": "123456"},
                 )
                 return httpx.Response(
                     201,
