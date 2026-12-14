@@ -190,6 +190,7 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.url.path, "/api/v4/posts/post-1/thread")
                 self.assertEqual(request.url.params["perPage"], "20")
                 self.assertEqual(request.url.params["fromPost"], "post-0")
+                self.assertEqual(request.url.params["fromCreateAt"], "1000")
                 self.assertEqual(request.url.params["direction"], "up")
                 self.assertEqual(request.url.params["collapsedThreads"], "true")
                 return httpx.Response(200, json=_post_list_payload())
@@ -214,6 +215,7 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 "post-1",
                 per_page=20,
                 from_post="post-0",
+                from_create_at=1000,
                 direction="up",
                 collapsed_threads=True,
             )
@@ -389,3 +391,23 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
         ) as client:
             with self.assertRaises(ValueError):
                 await client.posts.list("channel-1", since=1, page=1)
+
+    async def test_thread_rejects_incompatible_cursors_before_request(self) -> None:
+        def unexpected(request: httpx.Request) -> httpx.Response:
+            raise AssertionError("Invalid thread parameters reached HTTP transport")
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(unexpected)
+        ) as client:
+            with self.assertRaises(ValueError):
+                await client.posts.thread("post", from_post="other")
+            with self.assertRaises(ValueError):
+                await client.posts.thread("post", from_create_at=1, from_update_at=2)
+            with self.assertRaises(ValueError):
+                await client.posts.thread("post", updates_only=True)
+            with self.assertRaises(ValueError):
+                await client.posts.thread(
+                    "post", updates_only=True, from_update_at=1, direction="up"
+                )
+            with self.assertRaises(ValueError):
+                await client.posts.thread("post", direction="sideways")

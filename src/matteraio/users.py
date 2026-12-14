@@ -33,7 +33,7 @@ class UsersResource:
             json=payload.model_dump(exclude_none=True),
         )
         session_token = response.headers.get("Token")
-        if session_token is None:
+        if not session_token or not session_token.strip():
             raise MattermostError("Mattermost login response did not include a Token header.")
 
         user = self._client._validate_response_model(response, User)

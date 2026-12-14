@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from datetime import UTC
+from email.utils import parsedate_to_datetime
+from math import isfinite
+from time import time
 from types import TracebackType
 from typing import Any, TypeVar
 
@@ -153,7 +157,7 @@ class MattermostClient:
         except httpx.HTTPError as exc:
             raise TransportError("Request to Mattermost failed") from exc
 
-        if response.is_error:
+        if not response.is_success:
             raise self._build_api_error(response)
 
         return response
@@ -224,7 +228,7 @@ class MattermostClient:
         except (ValidationError, ValueError, TypeError):
             payload = ErrorResponse(
                 id="unknown_error",
-                message=response.text or "Mattermost returned an error response.",
+                message=f"Mattermost returned HTTP {response.status_code}.",
                 detailed_error=None,
                 request_id=None,
                 status_code=response.status_code,
@@ -282,6 +286,13 @@ class MattermostClient:
             return None
 
         try:
-            return float(value)
+            seconds = float(value)
         except ValueError:
-            return None
+            try:
+                retry_at = parsedate_to_datetime(value)
+                if retry_at.tzinfo is None:
+                    retry_at = retry_at.replace(tzinfo=UTC)
+                return max(0.0, retry_at.timestamp() - time())
+            except (TypeError, ValueError, OverflowError, OSError):
+                return None
+        return seconds if isfinite(seconds) and seconds >= 0 else None

@@ -122,6 +122,14 @@ class PostsResource:
         updates_only: bool | None = None,
     ) -> PostList:
         validate_optional_page_args(None, per_page)
+        if from_post and not from_create_at:
+            raise ValueError("from_post requires from_create_at")
+        if from_create_at and from_update_at:
+            raise ValueError("from_create_at and from_update_at are mutually exclusive")
+        if direction and direction not in ("up", "down"):
+            raise ValueError("direction must be 'up' or 'down'")
+        if updates_only and (not from_update_at or direction == "up"):
+            raise ValueError("updates_only requires from_update_at and excludes direction 'up'")
         params: dict[str, object] = {}
         if per_page is not None:
             params["perPage"] = per_page

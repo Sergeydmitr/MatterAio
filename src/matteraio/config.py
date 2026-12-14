@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit, urlunsplit
 
 
 @dataclass(frozen=True, slots=True)
 class MattermostConfig:
     base_url: str
-    token: str
+    token: str = field(repr=False)
     timeout: float = 10.0
     connect_timeout: float = 5.0
     max_connections: int = 20

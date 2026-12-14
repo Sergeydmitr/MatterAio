@@ -21,6 +21,12 @@
 
 Typed events currently include `hello`, `posted`, and `status_change`.
 
+WebSocket redirects must preserve the scheme, host and effective port.
+Use the final WebSocket endpoint if a proxy redirects to another origin.
+`reconnect()` retries temporary network failures and HTTP 408, 429, 500, 502,
+503 and 504. An invalid URI, a certificate verification error or an HTTP
+401 or 403 ends the reconnect attempt immediately.
+
 ## Returned Data
 
 `receive_json(...)` returns the decoded Mattermost payload as `dict[str, object]`.
@@ -105,3 +111,7 @@ dispatcher.include_router(posts)
 | `dispatcher.feed_event(event)` | Alias-style entry point for dispatching one event. |
 | `dispatcher.dispatch_next(client, timeout=None)` | Read one event from `MattermostWebSocketClient` and dispatch it. |
 | `dispatcher.start(client, authenticate=True, timeout=None)` | Connect if needed, optionally authenticate, then dispatch events until cancelled or disconnected. |
+
+When `dispatcher.start()` exits, including through cancellation, it closes
+a connection that it opened. If the client was already connected, the caller
+remains responsible for closing it.

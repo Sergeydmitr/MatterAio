@@ -159,10 +159,14 @@ class MattermostEventDispatcher(MattermostEventRouter):
         authenticate: bool = True,
         timeout: float | None = None,
     ) -> None:
-        if not client.is_connected:
+        owns_connection = not client.is_connected
+        if owns_connection:
             await client.connect()
-        if authenticate:
-            await client.authenticate()
-
-        while True:
-            await self.dispatch_next(client, timeout=timeout)
+        try:
+            if authenticate:
+                await client.authenticate()
+            while True:
+                await self.dispatch_next(client, timeout=timeout)
+        finally:
+            if owns_connection:
+                await client.aclose()

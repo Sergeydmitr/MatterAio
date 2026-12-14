@@ -15,13 +15,13 @@ class User(MattermostModel):
 
 class UserLoginRequest(MattermostModel):
     login_id: str
-    password: str
-    token: str | None = None
+    password: str = Field(repr=False)
+    token: str | None = Field(default=None, repr=False)
 
 
 class LoginResponse(MattermostModel):
     user: User
-    token: str
+    token: str = Field(repr=False)
 
 
 class UserSearchRequest(MattermostModel):

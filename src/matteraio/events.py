@@ -20,7 +20,7 @@ class WebSocketBroadcast(MattermostModel):
 class WebSocketCommand(MattermostModel):
     seq: int
     action: str
-    data: dict[str, Any] = Field(default_factory=dict)
+    data: dict[str, Any] = Field(default_factory=dict, repr=False)
 
 
 class WebSocketReplyError(MattermostModel):

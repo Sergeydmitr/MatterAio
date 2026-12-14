@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 import httpx
 
@@ -9,6 +10,7 @@ from matteraio import (
     AuthError,
     MattermostClient,
     MattermostError,
+    RateLimitError,
     ResponseValidationError,
     TransportError,
 )
@@ -166,3 +168,51 @@ class MattermostClientTests(unittest.IsolatedAsyncioTestCase):
         ) as client:
             with self.assertRaises(TransportError):
                 await client.users.me()
+
+    async def test_redirect_is_not_a_file_or_an_error_body_to_log(self) -> None:
+        transport = httpx.MockTransport(
+            lambda request: httpx.Response(302, headers={"Location": "/login"}, text="private page")
+        )
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            with self.assertRaises(ApiError) as caught:
+                await client.files.download("file")
+        self.assertEqual(caught.exception.status_code, 302)
+        self.assertNotIn("private page", str(caught.exception))
+
+    async def test_rate_limit_dates_and_invalid_delays(self) -> None:
+        for value, expected in [
+            ("12", 12.0),
+            ("1.5", 1.5),
+            ("-1", None),
+            ("inf", None),
+            ("NaN", None),
+            ("bad", None),
+            ("Sun, 06 Nov 1994 08:49:37 GMT", 0.0),
+            ("Sun, 06 Nov 1994 08:50:07 GMT", 30.0),
+        ]:
+            with self.subTest(value=value), patch("matteraio.client.time", return_value=784111777):
+                self.assertEqual(MattermostClient._parse_retry_after(value), expected)
+
+    async def test_invalid_path_segments_never_reach_transport(self) -> None:
+        def unexpected(request: httpx.Request) -> httpx.Response:
+            raise AssertionError("Invalid path segment reached HTTP transport")
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(unexpected)
+        ) as client:
+            for segment in ("", ".", ".."):
+                with self.subTest(segment=segment), self.assertRaises(ValueError):
+                    await client.users.get(segment)
+
+    async def test_rate_limit_propagates_delay_and_request_id(self) -> None:
+        transport = httpx.MockTransport(
+            lambda request: httpx.Response(
+                429, headers={"Retry-After": "30", "X-Request-Id": "request-1"}, text="private data"
+            )
+        )
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            with self.assertRaises(RateLimitError) as caught:
+                await client.users.me()
+        self.assertEqual(caught.exception.retry_after, 30)
+        self.assertEqual(caught.exception.request_id, "request-1")
+        self.assertNotIn("private data", str(caught.exception))
