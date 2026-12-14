@@ -4,7 +4,7 @@ import builtins
 from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING
 
-from ._pagination import validate_optional_page_args, validate_page_args
+from ._pagination import iter_items, validate_optional_page_args, validate_page_args
 from ._paths import quote_path
 from .models import (
     StatusOK,
@@ -40,19 +40,15 @@ class TeamsResource:
         exclude_policy_constrained: bool = False,
     ) -> builtins.list[Team]:
         validate_page_args(page, per_page)
-        response = await self._client._request(
+        return await self._client._request_list(
             "GET",
             "/teams",
+            Team,
             params={
                 "page": page,
                 "per_page": per_page,
                 "exclude_policy_constrained": exclude_policy_constrained,
             },
-        )
-        return self._client._validate_model_list_data(
-            response,
-            Team,
-            self._client._response_json(response),
         )
 
     async def iter_all(
@@ -62,23 +58,16 @@ class TeamsResource:
         per_page: int = 60,
         exclude_policy_constrained: bool = False,
     ) -> AsyncIterator[Team]:
-        validate_page_args(page, per_page)
-        current_page = page
-        while True:
-            teams = await self.list(
-                page=current_page,
-                per_page=per_page,
+        async for team in iter_items(
+            lambda number, size: self.list(
+                page=number,
+                per_page=size,
                 exclude_policy_constrained=exclude_policy_constrained,
-            )
-            if not teams:
-                break
-
-            for team in teams:
-                yield team
-
-            if len(teams) < per_page:
-                break
-            current_page += 1
+            ),
+            page=page,
+            per_page=per_page,
+        ):
+            yield team
 
     async def search(
         self,
@@ -99,14 +88,9 @@ class TeamsResource:
             group_constrained=group_constrained,
             exclude_policy_constrained=exclude_policy_constrained,
         )
-        response = await self._client._request(
-            "POST",
-            "/teams/search",
-            json=payload.model_dump(exclude_none=True),
+        return await self._client._request_list(
+            "POST", "/teams/search", Team, envelope="teams", json=payload
         )
-        data = self._client._response_json(response)
-        teams = data.get("teams") if isinstance(data, dict) else data
-        return self._client._validate_model_list_data(response, Team, teams)
 
     async def create(
         self,
@@ -124,7 +108,7 @@ class TeamsResource:
             "POST",
             "/teams",
             Team,
-            json=payload.model_dump(),
+            json=payload,
         )
 
     async def update(
@@ -151,7 +135,7 @@ class TeamsResource:
             "PUT",
             f"/teams/{quote_path(team_id)}",
             Team,
-            json=payload.model_dump(),
+            json=payload,
         )
 
     async def patch(
@@ -175,7 +159,7 @@ class TeamsResource:
             "PUT",
             f"/teams/{quote_path(team_id)}/patch",
             Team,
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
 
     async def delete(self, team_id: str, *, permanent: bool = False) -> StatusOK:
@@ -201,20 +185,16 @@ class TeamsResource:
         exclude_deleted_users: bool = False,
     ) -> builtins.list[TeamMember]:
         validate_page_args(page, per_page)
-        response = await self._client._request(
+        return await self._client._request_list(
             "GET",
             f"/teams/{quote_path(team_id)}/members",
+            TeamMember,
             params={
                 "page": page,
                 "per_page": per_page,
                 "sort": sort,
                 "exclude_deleted_users": exclude_deleted_users,
             },
-        )
-        return self._client._validate_model_list_data(
-            response,
-            TeamMember,
-            self._client._response_json(response),
         )
 
     async def iter_members(
@@ -226,25 +206,18 @@ class TeamsResource:
         sort: str = "",
         exclude_deleted_users: bool = False,
     ) -> AsyncIterator[TeamMember]:
-        validate_page_args(page, per_page)
-        current_page = page
-        while True:
-            members = await self.list_members(
+        async for member in iter_items(
+            lambda number, size: self.list_members(
                 team_id,
-                page=current_page,
-                per_page=per_page,
+                page=number,
+                per_page=size,
                 sort=sort,
                 exclude_deleted_users=exclude_deleted_users,
-            )
-            if not members:
-                break
-
-            for member in members:
-                yield member
-
-            if len(members) < per_page:
-                break
-            current_page += 1
+            ),
+            page=page,
+            per_page=per_page,
+        ):
+            yield member
 
     async def add_member(self, team_id: str, user_id: str) -> TeamMember:
         payload = TeamMemberAddRequest(team_id=team_id, user_id=user_id)
@@ -252,7 +225,7 @@ class TeamsResource:
             "POST",
             f"/teams/{quote_path(team_id)}/members",
             TeamMember,
-            json=payload.model_dump(),
+            json=payload,
         )
 
     async def get_member(self, team_id: str, user_id: str) -> TeamMember:
@@ -275,5 +248,5 @@ class TeamsResource:
             "PUT",
             f"/teams/{quote_path(team_id)}/members/{quote_path(user_id)}/roles",
             StatusOK,
-            json=payload.model_dump(),
+            json=payload,
         )

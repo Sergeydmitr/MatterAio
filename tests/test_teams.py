@@ -424,3 +424,31 @@ class TeamsResourceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(member.roles, "team_user team_admin")
         self.assertEqual(removed.status, "OK")
         self.assertEqual(roles_updated.status, "OK")
+
+    async def test_member_iterator_preserves_filters_and_start_page(self) -> None:
+        pages: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            params = request.url.params
+            pages.append(params["page"])
+            self.assertEqual(params["per_page"], "2")
+            self.assertEqual(params["sort"], "Username")
+            self.assertEqual(params["exclude_deleted_users"], "true")
+            ids = ["u1", "u2"] if len(pages) == 1 else ["u3"]
+            return httpx.Response(200, json=[_team_member_payload(user_id=u) for u in ids])
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            members = client.teams.iter_members(
+                "team-1", page=2, per_page=2, sort="Username", exclude_deleted_users=True
+            )
+            self.assertEqual(pages, [])
+            self.assertEqual([m.user_id async for m in members], ["u1", "u2", "u3"])
+            self.assertEqual(pages, ["2", "3"])
+
+    async def test_team_search_accepts_a_plain_list(self) -> None:
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json=[_team_payload()]))
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            result = await client.teams.search("eng")
+        self.assertEqual([team.id for team in result], ["team-1"])

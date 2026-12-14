@@ -630,3 +630,18 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(unread.mention_count, 1)
         self.assertEqual(pinned.order, ["post-1"])
         self.assertEqual(pinned.posts["post-1"].message, "Pinned")
+
+    async def test_member_iterator_does_not_prefetch(self) -> None:
+        calls: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            calls.append(request.url.params["page"])
+            return httpx.Response(200, json=[_channel_member_payload()])
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            async for member in client.channels.iter_members("channel-1", per_page=1):
+                self.assertEqual(member.user_id, "user-1")
+                break
+        self.assertEqual(calls, ["0"])

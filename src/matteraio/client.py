@@ -1,34 +1,31 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import UTC
-from email.utils import parsedate_to_datetime
-from math import isfinite
-from time import time
 from types import TracebackType
-from typing import Any, TypeVar
+from typing import TypedDict, TypeVar, Unpack
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
+from . import _responses
 from .channels import ChannelsResource
 from .config import MattermostConfig
-from .exceptions import (
-    ApiError,
-    AuthError,
-    MattermostError,
-    RateLimitError,
-    ResponseValidationError,
-    TransportError,
-)
+from .exceptions import MattermostError, TransportError
 from .files import FilesResource
-from .models import ErrorResponse, User
+from .models import User
 from .posts import PostsResource
 from .reactions import ReactionsResource
 from .teams import TeamsResource
 from .users import UsersResource
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
+
+
+class _RequestOptions(TypedDict, total=False):
+    params: dict[str, str | int | bool]
+    json: BaseModel | list[str]
+    data: dict[str, str]
+    files: dict[str, tuple[str, bytes, str]]
 
 
 @dataclass(frozen=True)
@@ -151,14 +148,25 @@ class MattermostClient:
         self._bot_session = BotSession(user=user)
         return self._bot_session
 
-    async def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+    async def _request(
+        self, method: str, path: str, **options: Unpack[_RequestOptions]
+    ) -> httpx.Response:
+        payload = options.get("json")
+        body = payload.model_dump(exclude_none=True) if isinstance(payload, BaseModel) else payload
         try:
-            response = await self._client.request(method, path, **kwargs)
+            response = await self._client.request(
+                method,
+                path,
+                params=options.get("params"),
+                json=body,
+                data=options.get("data"),
+                files=options.get("files"),
+            )
         except httpx.HTTPError as exc:
             raise TransportError("Request to Mattermost failed") from exc
 
         if not response.is_success:
-            raise self._build_api_error(response)
+            raise _responses.api_error(response)
 
         return response
 
@@ -167,132 +175,19 @@ class MattermostClient:
         method: str,
         path: str,
         model_type: type[ModelT],
-        **kwargs: Any,
+        **options: Unpack[_RequestOptions],
     ) -> ModelT:
-        response = await self._request(method, path, **kwargs)
-        return self._validate_response_model(response, model_type)
+        response = await self._request(method, path, **options)
+        return _responses.parse_model(response, model_type)
 
-    def _response_json(self, response: httpx.Response) -> Any:
-        try:
-            return response.json()
-        except ValueError as exc:
-            raise self._build_response_validation_error(
-                response,
-                "Mattermost returned invalid JSON.",
-            ) from exc
-
-    def _validate_response_model(
+    async def _request_list(
         self,
-        response: httpx.Response,
+        method: str,
+        path: str,
         model_type: type[ModelT],
-    ) -> ModelT:
-        return self._validate_model_data(response, model_type, self._response_json(response))
-
-    def _validate_model_data(
-        self,
-        response: httpx.Response,
-        model_type: type[ModelT],
-        data: Any,
-    ) -> ModelT:
-        try:
-            return model_type.model_validate(data)
-        except ValidationError as exc:
-            raise self._build_response_validation_error(
-                response,
-                "Mattermost returned an unexpected response body.",
-            ) from exc
-
-    def _validate_model_list_data(
-        self,
-        response: httpx.Response,
-        model_type: type[ModelT],
-        data: Any,
+        *,
+        envelope: str | None = None,
+        **options: Unpack[_RequestOptions],
     ) -> list[ModelT]:
-        if not isinstance(data, list):
-            raise self._build_response_validation_error(
-                response,
-                "Mattermost returned an unexpected response body.",
-            )
-
-        try:
-            return [model_type.model_validate(item) for item in data]
-        except ValidationError as exc:
-            raise self._build_response_validation_error(
-                response,
-                "Mattermost returned an unexpected response body.",
-            ) from exc
-
-    def _build_api_error(self, response: httpx.Response) -> ApiError:
-        try:
-            payload = ErrorResponse.model_validate(response.json())
-        except (ValidationError, ValueError, TypeError):
-            payload = ErrorResponse(
-                id="unknown_error",
-                message=f"Mattermost returned HTTP {response.status_code}.",
-                detailed_error=None,
-                request_id=None,
-                status_code=response.status_code,
-            )
-
-        error_type: type[ApiError]
-        if response.status_code in {401, 403}:
-            error_type = AuthError
-        elif response.status_code == 429:
-            error_type = RateLimitError
-        else:
-            error_type = ApiError
-
-        retry_after = self._parse_retry_after(response.headers.get("Retry-After"))
-        request_id = payload.request_id or response.headers.get("X-Request-Id")
-        return error_type(
-            message=payload.message,
-            status_code=response.status_code,
-            error_id=payload.id,
-            request_id=request_id,
-            detailed_error=payload.detailed_error,
-            retry_after=retry_after,
-        )
-
-    def _build_response_validation_error(
-        self,
-        response: httpx.Response,
-        reason: str,
-    ) -> ResponseValidationError:
-        method = ""
-        path = ""
-        try:
-            request = response.request
-        except RuntimeError:
-            request = None
-
-        if request is not None:
-            method = request.method
-            path = request.url.raw_path.decode("ascii", errors="replace")
-
-        request_id = response.headers.get("X-Request-Id") or response.headers.get("X-Request-ID")
-        return ResponseValidationError(
-            reason,
-            method=method,
-            path=path,
-            status_code=response.status_code,
-            request_id=request_id,
-            raw_body=response.text,
-            reason=reason,
-        )
-
-    @staticmethod
-    def _parse_retry_after(value: str | None) -> float | None:
-        if value is None:
-            return None
-
-        try:
-            seconds = float(value)
-        except ValueError:
-            try:
-                retry_at = parsedate_to_datetime(value)
-                if retry_at.tzinfo is None:
-                    retry_at = retry_at.replace(tzinfo=UTC)
-                return max(0.0, retry_at.timestamp() - time())
-            except (TypeError, ValueError, OverflowError, OSError):
-                return None
-        return seconds if isfinite(seconds) and seconds >= 0 else None
+        response = await self._request(method, path, **options)
+        return _responses.parse_list(response, model_type, envelope=envelope)

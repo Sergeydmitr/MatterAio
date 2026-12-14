@@ -190,8 +190,17 @@ class MattermostClientTests(unittest.IsolatedAsyncioTestCase):
             ("Sun, 06 Nov 1994 08:49:37 GMT", 0.0),
             ("Sun, 06 Nov 1994 08:50:07 GMT", 30.0),
         ]:
-            with self.subTest(value=value), patch("matteraio.client.time", return_value=784111777):
-                self.assertEqual(MattermostClient._parse_retry_after(value), expected)
+            with (
+                self.subTest(value=value),
+                patch("matteraio._responses.time", return_value=784111777),
+            ):
+                transport = httpx.MockTransport(
+                    lambda request: httpx.Response(429, headers={"Retry-After": value})
+                )
+                async with MattermostClient("https://example.org", transport=transport) as client:
+                    with self.assertRaises(RateLimitError) as caught:
+                        await client.users.me()
+                self.assertEqual(caught.exception.retry_after, expected)
 
     async def test_invalid_path_segments_never_reach_transport(self) -> None:
         def unexpected(request: httpx.Request) -> httpx.Response:
@@ -216,3 +225,21 @@ class MattermostClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(caught.exception.retry_after, 30)
         self.assertEqual(caught.exception.request_id, "request-1")
         self.assertNotIn("private data", str(caught.exception))
+
+    async def test_list_validation_retains_request_context(self) -> None:
+        for body in (b'{"unexpected":[]}', b'{"channels":[{}]}', b"not-json"):
+            with self.subTest(body=body):
+                transport = httpx.MockTransport(
+                    lambda request: httpx.Response(
+                        200, content=body, headers={"X-Request-Id": "request-2"}
+                    )
+                )
+                async with MattermostClient("https://example.org", transport=transport) as client:
+                    with self.assertRaises(ResponseValidationError) as caught:
+                        await client.channels.search_all("example")
+                self.assertEqual(caught.exception.method, "POST")
+                self.assertEqual(
+                    caught.exception.path, "/api/v4/channels/search?system_console=true"
+                )
+                self.assertEqual(caught.exception.request_id, "request-2")
+                self.assertEqual(caught.exception.raw_body, body.decode())
