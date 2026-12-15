@@ -645,3 +645,22 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(member.user_id, "user-1")
                 break
         self.assertEqual(calls, ["0"])
+
+    async def test_invalid_pagination_is_rejected_before_fetching(self) -> None:
+        def unexpected(request: httpx.Request) -> httpx.Response:
+            raise AssertionError("Invalid pagination reached the server")
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(unexpected)
+        ) as client:
+            with self.assertRaises(ValueError):
+                await client.channels.list("team", page=-1)
+            with self.assertRaises(ValueError):
+                await client.channels.search_all("example", per_page=0)
+            with self.assertRaises(ValueError):
+                await anext(client.channels.iter_members("channel", per_page=201))
+
+    async def test_member_iterator_finishes_on_empty_page(self) -> None:
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json=[]))
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            self.assertEqual([m async for m in client.channels.iter_members("channel")], [])

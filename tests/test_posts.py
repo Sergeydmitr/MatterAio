@@ -411,3 +411,75 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 )
             with self.assertRaises(ValueError):
                 await client.posts.thread("post", direction="sideways")
+
+    async def test_thread_update_cursor_and_explicit_false_flags(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            self.assertEqual(
+                dict(request.url.params),
+                {
+                    "fromUpdateAt": "1250",
+                    "skipFetchThreads": "false",
+                    "collapsedThreadsExtended": "true",
+                    "updatesOnly": "true",
+                },
+            )
+            return httpx.Response(200, json=_post_list_payload())
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            result = await client.posts.thread(
+                "post-1",
+                from_update_at=1250,
+                skip_fetch_threads=False,
+                collapsed_threads_extended=True,
+                updates_only=True,
+            )
+        self.assertEqual(result.order, ["post-1"])
+
+    async def test_history_since_omits_pagination_and_after_keeps_it(self) -> None:
+        queries: list[dict[str, str]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            queries.append(dict(request.url.params))
+            return httpx.Response(200, json=_post_list_payload())
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            await client.posts.list("channel", since=0)
+            await client.posts.list("channel", after="post-1")
+        self.assertEqual(
+            queries,
+            [
+                {"since": "0", "include_deleted": "false"},
+                {"after": "post-1", "page": "0", "per_page": "60", "include_deleted": "false"},
+            ],
+        )
+
+    async def test_iterator_counts_missing_ids_in_page_size(self) -> None:
+        pages: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            pages.append(request.url.params["page"])
+            data = _post_list_payload("p2")
+            if len(pages) == 1:
+                data = _post_list_payload("p1")
+                data["order"] = ["missing", "p1"]
+            return httpx.Response(200, json=data)
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            ids = [p.id async for p in client.posts.iter_channel("channel", page=2, per_page=2)]
+        self.assertEqual(ids, ["p1", "p2"])
+        self.assertEqual(pages, ["2", "3"])
+
+    async def test_search_accepts_null_highlights_without_losing_posts(self) -> None:
+        payload = _post_list_payload()
+        payload["matches"] = None
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            result = await client.posts.search("team", "hello")
+        self.assertEqual(result.matches, {})
+        self.assertEqual(result.posts["post-1"].message, "hello")

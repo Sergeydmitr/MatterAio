@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class MattermostModel(BaseModel):
@@ -249,6 +249,12 @@ class PostSearchRequest(MattermostModel):
 
 class PostSearchResponse(PostList):
     matches: dict[str, list[str]] = Field(default_factory=dict)
+
+    @field_validator("matches", mode="before")
+    @classmethod
+    def _normalize_matches(cls, value: object) -> object:
+        # The database search backend can omit highlights by returning JSON null.
+        return {} if value is None else value
 
 
 class Reaction(MattermostModel):

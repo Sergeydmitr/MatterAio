@@ -10,7 +10,9 @@
 
 ## Returned Data
 
-`add(...)` returns `Reaction`; `list(post_id)` returns `list[Reaction]`.
+`add(...)` returns `Reaction`. The result of `list(post_id)` is a `list[Reaction]`.
+After removal of the final reaction, the server may return JSON `null`.
+MatterAio converts this to an empty list.
 
 | Field | Type | Description |
 | --- | --- | --- |

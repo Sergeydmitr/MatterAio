@@ -126,9 +126,21 @@ uv run mypy src tests
 uv run pytest
 ```
 
-Run opt-in integration tests against a local Mattermost preview server:
+Measure unit coverage and check the independent 95% line and 90% branch thresholds:
 
 ```bash
+uv run --locked pytest -m "not integration" --cov --cov-report=term --cov-report=xml --cov-report=html
+uv run --locked python tests/check_coverage.py
+```
+
+Open `htmlcov/index.html` for line-level results. The XML report is `coverage.xml`.
+
+Run opt-in integration tests against a disposable Mattermost Team Edition server
+and PostgreSQL. These tests create users, teams, channels, files and posts. Use
+a fresh stack for each [target release](docs/compatibility.md).
+
+```bash
+export MATTERAIO_MM_VERSION=12.1.1
 docker compose -f docker-compose.integration.yml up -d
 MATTERAIO_RUN_INTEGRATION=1 uv run pytest tests/integration -m integration
 docker compose -f docker-compose.integration.yml down -v

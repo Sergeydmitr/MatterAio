@@ -187,7 +187,10 @@ class MattermostClient:
         model_type: type[ModelT],
         *,
         envelope: str | None = None,
+        null_as_empty: bool = False,
         **options: Unpack[_RequestOptions],
     ) -> list[ModelT]:
         response = await self._request(method, path, **options)
-        return _responses.parse_list(response, model_type, envelope=envelope)
+        return _responses.parse_list(
+            response, model_type, envelope=envelope, null_as_empty=null_as_empty
+        )

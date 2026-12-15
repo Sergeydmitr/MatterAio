@@ -9,7 +9,13 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
 from websockets.datastructures import Headers
-from websockets.exceptions import InvalidStatus, InvalidURI
+from websockets.exceptions import (
+    ConnectionClosedError,
+    InvalidStatus,
+    InvalidURI,
+    WebSocketException,
+)
+from websockets.frames import Close
 from websockets.http11 import Response
 
 from matteraio import (
@@ -507,3 +513,90 @@ class MattermostWebSocketClientTests(unittest.IsolatedAsyncioTestCase):
             await client.reconnect()
             self.assertTrue(client.is_connected)
             await client.aclose()
+
+    async def test_context_manager_preserves_remote_close_details(self) -> None:
+        socket = FakeWebSocketConnection([])
+        with patch("matteraio.websocket._SameOriginConnect", new=AsyncMock(return_value=socket)):
+            async with MattermostWebSocketClient("https://example.org", "token") as client:
+                self.assertIsNone(client.close_code)
+                self.assertIsNone(client.close_reason)
+                with self.assertRaises(WebSocketProtocolError):
+                    await client.connect()
+                socket.close_code = 1001
+                socket.close_reason = "going away"
+                self.assertEqual(client.close_code, 1001)
+                self.assertEqual(client.close_reason, "going away")
+        self.assertTrue(socket.closed)
+        self.assertFalse(client.is_connected)
+
+    async def test_malformed_frames_do_not_prevent_next_read(self) -> None:
+        socket = FakeWebSocketConnection(["{", "[]", '{"event":"future_event"}'])
+        with patch("matteraio.websocket._SameOriginConnect", new=AsyncMock(return_value=socket)):
+            async with MattermostWebSocketClient("https://example.org", "token") as client:
+                for reason in ("invalid JSON", "non-object"):
+                    with self.assertRaisesRegex(WebSocketProtocolError, reason):
+                        await client.receive_json()
+                message = await client.receive_message()
+                self.assertIs(message.parse_event(), message)
+
+    async def test_disconnection_during_io_preserves_close_details(self) -> None:
+        for method in ("send", "recv", "ping"):
+            socket = FakeWebSocketConnection([])
+            error = ConnectionClosedError(Close(1011, "server error"), None)
+            with (
+                self.subTest(method=method),
+                patch("matteraio.websocket._SameOriginConnect", new=AsyncMock(return_value=socket)),
+                patch.object(socket, method, side_effect=error),
+            ):
+                async with MattermostWebSocketClient("https://example.org", "token") as client:
+                    with self.assertRaises(WebSocketDisconnectedError) as caught:
+                        if method == "send":
+                            await client.send_command("ping")
+                        elif method == "recv":
+                            await client.receive_json()
+                        else:
+                            await client.ping()
+                    self.assertFalse(client.is_connected)
+                    self.assertEqual(caught.exception.close_code, 1011)
+                    self.assertEqual(client.close_reason, "server error")
+
+    async def test_websocket_errors_are_wrapped(self) -> None:
+        socket = FakeWebSocketConnection([])
+        with patch("matteraio.websocket._SameOriginConnect", new=AsyncMock(return_value=socket)):
+            async with MattermostWebSocketClient("https://example.org", "token") as client:
+                for method in ("send", "recv", "ping"):
+                    error = WebSocketException("failure")
+                    with (
+                        self.subTest(method=method),
+                        patch.object(socket, method, side_effect=error),
+                    ):
+                        with self.assertRaises(WebSocketConnectionError) as caught:
+                            if method == "send":
+                                await client.send_command("ping")
+                            elif method == "recv":
+                                await client.receive_json()
+                            else:
+                                await client.ping()
+                        self.assertIs(caught.exception.__cause__, error)
+
+    async def test_reconnect_respects_attempt_limit(self) -> None:
+        opening = AsyncMock(side_effect=OSError("unavailable"))
+        client = MattermostWebSocketClient("https://example.org", "token", reconnect_max_attempts=2)
+        with (
+            patch("matteraio.websocket._SameOriginConnect", new=opening),
+            patch("matteraio.websocket.asyncio.sleep") as sleep,
+        ):
+            with self.assertRaises(WebSocketConnectionError):
+                await client.reconnect()
+            self.assertEqual(opening.await_count, 2)
+            sleep.assert_awaited_once_with(1.0)
+
+    def test_posted_event_accepts_decoded_mentions_and_post(self) -> None:
+        message = WebSocketMessage(
+            event="posted",
+            data={"mentions": ["u1"], "post": {"id": "p1", "channel_id": "c1", "message": "hi"}},
+        )
+        event = message.parse_event()
+        assert isinstance(event, PostedEvent)
+        self.assertEqual(event.data.mentions, ["u1"])
+        self.assertEqual(event.data.post.id, "p1")

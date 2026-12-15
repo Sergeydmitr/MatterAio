@@ -38,6 +38,7 @@ class ReactionsResource:
         )
 
     async def list(self, post_id: str) -> builtins.list[Reaction]:
+        # Mattermost can return JSON null after the final reaction is removed.
         return await self._client._request_list(
-            "GET", f"/posts/{quote_path(post_id)}/reactions", Reaction
+            "GET", f"/posts/{quote_path(post_id)}/reactions", Reaction, null_as_empty=True
         )

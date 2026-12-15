@@ -14,17 +14,22 @@ production deployments.
 
 | Server release | Role | Evidence | Integration plan |
 | --- | --- | --- | --- |
-| [12.1.1](https://github.com/mattermost/mattermost/releases/tag/v12.1.1) | Latest stable | API review and two live Preview smoke tests | Required |
-| [11.7.16](https://github.com/mattermost/mattermost/releases/tag/v11.7.16) | Active ESR through 15 May 2027 | API review only | Required |
+| [12.1.1](https://github.com/mattermost/mattermost/releases/tag/v12.1.1) | Latest stable | API review and live Team Edition tests | Required |
+| [11.7.16](https://github.com/mattermost/mattermost/releases/tag/v11.7.16) | Active ESR through 15 May 2027 | API review and live Team Edition tests | Required |
 | [12.2.0](https://github.com/mattermost/mattermost/releases/tag/v12.2.0) | Marked as a prerelease at review time | Forward compatibility review only | Recheck when stable |
-| [10.11.26](https://github.com/mattermost/mattermost/releases/tag/v10.11.26) | Minimum series, vendor support ended 15 August 2026 | API review only | Required |
+| [10.11.26](https://github.com/mattermost/mattermost/releases/tag/v10.11.26) | Minimum series, vendor support ended 15 August 2026 | API review and live Team Edition tests | Required |
 
 The [official release policy](https://github.com/mattermost/docs/blob/bd09d959514c34e72a33c24663b5946682b656ec/source/product-overview/release-policy.md)
 sets the ESR dates. The [server release table](https://github.com/mattermost/docs/blob/bd09d959514c34e72a33c24663b5946682b656ec/source/product-overview/mattermost-server-releases.md)
 in that snapshot lists older patch levels. Use [published releases](https://github.com/mattermost/mattermost/releases)
 to refresh patches and check prerelease flags before pinning CI images and before publishing.
 The [Preview run](baseline-1.2.0.md#live-integration-run) covered a REST workflow
-and delivery of a posted event. Full live compatibility remains to be verified.
+and delivery of a posted event. The expanded [integration suite](../tests/integration/test_live_mattermost.py)
+uses PostgreSQL 16 and checks the reported server version when
+`MATTERAIO_MM_VERSION` is set. The local matrix used server binaries and
+configuration from the tagged Linux amd64 Team Edition images in reduced
+containers without the web client or plugins. These checks cover API workflows
+and do not certify every endpoint or deployment configuration.
 
 ## API comparison
 
@@ -67,31 +72,34 @@ supports `group_constrained` but lacks `autotranslation` and `managed_category_n
 The [11.7](https://github.com/mattermost/mattermost/blob/v11.7.16/server/public/model/channel.go)
 and [12.1](https://github.com/mattermost/mattermost/blob/v12.1.1/server/public/model/channel.go)
 models include both fields. Omit those two options on 10.11. MatterAio already
-omits unset fields. Test ordinary channel updates on all three servers and verify
-the resulting state before claiming support for optional fields.
+omits unset fields. The live tests update and read back the channel header on all three servers.
 
-## Checks for implementation and integration
+## Server behavior and client validation
 
 The [10.11 post handler](https://github.com/mattermost/mattermost/blob/v10.11.26/server/channels/api4/post.go),
 [active ESR post handler](https://github.com/mattermost/mattermost/blob/v11.7.16/server/channels/api4/post.go)
 and [stable post handler](https://github.com/mattermost/mattermost/blob/v12.1.1/server/channels/api4/post.go)
-apply the same thread rules. Add regression tests before changing validation.
+apply the same thread rules.
 
 - A nonempty `from_post` requires a nonzero `from_create_at`.
 - Nonzero `from_create_at` and `from_update_at` are mutually exclusive.
 - `updates_only=True` requires a nonzero `from_update_at` and excludes direction `up`.
 - A nonempty direction must be `up` or `down`.
 - For channel posts, the handler prioritizes `after` over `before` when both
-  are supplied. Document the ambiguity and test the behavior.
+  are supplied. The integration test compares the result with an `after`-only request.
 - The [10.11 specification](https://github.com/mattermost/mattermost/blob/v10.11.26/api/v4/source/posts.yaml)
   omits the `type` query parameter for channel posts. The [11.7](https://github.com/mattermost/mattermost/blob/v11.7.16/api/v4/source/posts.yaml#L613-L617)
   and [12.1](https://github.com/mattermost/mattermost/blob/v12.1.1/api/v4/source/posts.yaml#L759-L763)
-  specifications document it, but none of the three reviewed handlers visibly
-  applies it. Check mixed post types on each server before promising filtered
-  results. Local filtering would change pagination.
-- Verify authentication, member pagination, reactions, file round trips,
-  post search, denied operations and WebSocket authentication and events on
-  all three pinned releases. Explicitly record any skipped scenarios.
+  specifications document it. All three live servers returned ordinary posts
+  alongside a post of type `custom_matteraio` when filtering for that type.
+  The SDK returns the server's ordered results without filtering pages locally.
+- All three releases returned JSON `null` after the last reaction was removed.
+  The client normalizes this response to `[]` for `reactions.list()` only.
+- Post search can return `matches: null` with valid posts. The client preserves
+  the posts and exposes an empty dictionary for missing highlights.
+- Other live checks cover login, anonymous access denial, member pagination,
+  file upload and download, threads, and WebSocket authentication and delivery
+  of the `posted` event.
 
 MatterAio 1.2.0 keeps the existing public API. The new `silent`, `propertyGroup`
 and `voip_device_id` parameters are outside the scope of this release.

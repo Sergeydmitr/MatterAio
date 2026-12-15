@@ -34,9 +34,15 @@ def parse_model(response: httpx.Response, model_type: type[ModelT]) -> ModelT:
 
 
 def parse_list(
-    response: httpx.Response, model_type: type[ModelT], *, envelope: str | None = None
+    response: httpx.Response,
+    model_type: type[ModelT],
+    *,
+    envelope: str | None = None,
+    null_as_empty: bool = False,
 ) -> list[ModelT]:
     data = _json(response)
+    if null_as_empty and data is None:
+        return []
     # Search endpoints can return a bare array or a paginated object.
     if envelope is not None and isinstance(data, dict):
         data = data.get(envelope)

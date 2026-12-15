@@ -144,3 +144,14 @@ class FilesResourceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(upload.client_ids, ["client-1"])
         self.assertEqual(upload.file_infos[0].id, "file-1")
         self.assertEqual(upload.file_infos[0].name, "note.txt")
+
+    async def test_upload_without_client_id_sends_no_client_ids_field(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            self.assertNotIn(b'name="client_ids"', request.read())
+            return httpx.Response(201, json={"file_infos": [{"id": "f", "name": "a.txt"}]})
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            upload = await client.files.upload(channel_id="channel", filename="a.txt", content=b"a")
+        self.assertEqual(upload.client_ids, [])

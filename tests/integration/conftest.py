@@ -2,14 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import os
+import secrets
 from time import monotonic
 from uuid import uuid4
 
 import httpx
 import pytest
 import pytest_asyncio
-
-INTEGRATION_PASSWORD = "MatterAio-Integration-Password-1!"
 
 
 def _api_base_url(base_url: str) -> str:
@@ -25,7 +24,7 @@ async def _wait_for_server(base_url: str, timeout: float = 180.0) -> None:
     async with httpx.AsyncClient(
         base_url=_api_base_url(base_url),
         timeout=5.0,
-        follow_redirects=True,
+        follow_redirects=False,
     ) as client:
         while monotonic() < deadline:
             try:
@@ -34,6 +33,12 @@ async def _wait_for_server(base_url: str, timeout: float = 180.0) -> None:
                 response = None
 
             if response is not None and response.is_success:
+                expected = os.getenv("MATTERAIO_MM_VERSION")
+                actual = response.headers.get("X-Version-Id", "").split(".")[:3]
+                if expected and ".".join(actual) != expected:
+                    pytest.fail(
+                        f"Expected Mattermost {expected}, got {'.'.join(actual) or 'unknown'}"
+                    )
                 return
 
             await asyncio.sleep(1.0)
@@ -46,7 +51,8 @@ def integration_base_url() -> str:
     if os.getenv("MATTERAIO_RUN_INTEGRATION") != "1":
         pytest.skip("integration tests are disabled; set MATTERAIO_RUN_INTEGRATION=1")
 
-    return os.getenv("MATTERAIO_BASE_URL", "http://127.0.0.1:8065").rstrip("/")
+    port = os.getenv("MATTERAIO_MM_HTTP_PORT", "8065")
+    return os.getenv("MATTERAIO_BASE_URL", f"http://127.0.0.1:{port}").rstrip("/")
 
 
 @pytest_asyncio.fixture
@@ -56,14 +62,14 @@ async def integration_workspace(integration_base_url: str) -> dict[str, str]:
     suffix = uuid4().hex[:10]
     username = f"matteraio{suffix}"
     email = f"{username}@example.com"
-    password = INTEGRATION_PASSWORD
+    password = secrets.token_hex(16) + "Aa1!"
     team_name = f"team{suffix}"
     channel_name = f"channel{suffix}"
 
     async with httpx.AsyncClient(
         base_url=_api_base_url(integration_base_url),
         timeout=30.0,
-        follow_redirects=True,
+        follow_redirects=False,
     ) as client:
         create_user_response = await client.post(
             "/users",
