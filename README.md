@@ -134,7 +134,7 @@ The dispatcher authenticates on startup. See the [WebSocket reference](https://g
 
 MatterAio 1.2.0 targets Mattermost 10.11 and later. CI tests the minimum series, active ESR releases and the latest stable series. Mattermost 10.11 has reached end of support. Choose a maintained version for production. See the [server matrix and API differences](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/compatibility.md).
 
-CI runs Python 3.11–3.15 on Ubuntu and Python 3.15 on Windows and macOS. Each run selects the latest stable patch available for that platform.
+CI runs Python 3.11–3.15 on Ubuntu and Python 3.15 on Windows. Each run selects the latest stable patch available for that platform.
 
 ## Development
 

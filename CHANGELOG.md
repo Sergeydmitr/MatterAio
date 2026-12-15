@@ -28,7 +28,7 @@
 ### Maintenance
 
 - Share REST response validation, request serialization and pagination across resources.
-- Refresh dependencies and run unit tests on seven Python and OS combinations.
+- Refresh dependencies and run unit tests on six Python and OS combinations.
   Enforce 95% line and 90% branch coverage and test three Mattermost releases with PostgreSQL.
 - Validate distributions and run CI before publishing to PyPI. Add English and Russian
   guides with runnable examples.

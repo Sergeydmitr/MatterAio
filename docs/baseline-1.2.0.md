@@ -44,7 +44,7 @@ Track statement and branch coverage separately when setting CI thresholds.
 | Medium | Define connection ownership on cancellation and distinguish permanent WebSocket configuration errors from transient failures. | 4–5 |
 | Medium | Compare REST models and events against supported server releases before adding version-specific behavior. | 2, 5 |
 | Medium | Consolidate repeated pagination and list validation without changing public signatures or request counts. | 5 |
-| Medium | Test versioned Mattermost images and run the seven agreed OS and Python combinations in CI. | 6–7 |
+| Medium | Test versioned Mattermost images and run the agreed Ubuntu and Windows matrix in CI. | 6–7 |
 | Low | Align contributor guidance with the Python 3.11 minimum and reconcile the changelog through 1.1.3. | 9–10 |
 
 ## Reproduce the baseline
