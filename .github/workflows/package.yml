@@ -3,6 +3,7 @@ name: Package
 on:
   push:
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -11,27 +12,20 @@ jobs:
   build:
     name: Build and verify distributions
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v10.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
         with:
           python-version: "3.11"
-
-      - name: Build package
-        run: uv build --sdist --wheel
-
-      - name: Check package metadata
-        run: uvx twine check dist/*
-
-      - name: Upload distributions
-        uses: actions/upload-artifact@v7
+      - run: uv build --sdist --wheel
+      - run: uvx twine check --strict dist/*
+      - name: Verify the installed wheel
+        run: uv run --no-project --isolated --with dist/*.whl python -I -c "import matteraio"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: matteraio-distributions
           path: dist/*
+          if-no-files-found: error
