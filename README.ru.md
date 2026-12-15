@@ -23,7 +23,7 @@ uv add matteraio
 poetry add matteraio
 ```
 
-Чтобы попробовать ветку 1.2.0 до релиза, используйте Git и pip.
+Для установки из ветки 1.2.0 используйте Git и pip.
 
 ```bash
 python -m pip install "git+https://github.com/Sergeydmitr/MatterAio.git@1.2.0"
@@ -66,26 +66,26 @@ asyncio.run(main())
 
 ## Работа с сообщениями канала
 
-Запишите идентификатор тестового канала в `MM_CHANNEL_ID`. Вставьте любой из следующих фрагментов в блок `async with` в `bot.py` после `print`.
+Запишите идентификатор тестового канала в `MM_CHANNEL_ID`. Добавьте одну из функций перед `main` в `bot.py`. Внутри блока `async with` после `print` вызовите `await send_message(client)` или `await read_history(client)`.
 
 **Отправка сообщения.** Каждый запуск создаёт одно сообщение и выводит его идентификатор. Боту нужны права на публикацию в канале.
 
 ```python
-        channel_id = os.environ["MM_CHANNEL_ID"]
-        post = await client.posts.create(
-            channel_id=channel_id,
-            message="Hello from MatterAio!",
-        )
-        print(post.id)
+async def send_message(client: MattermostClient) -> None:
+    channel_id = os.environ["MM_CHANNEL_ID"]
+    post = await client.posts.create(
+        channel_id=channel_id,
+        message="Hello from MatterAio!",
+    )
+    print(post.id)
 ```
 
 **Чтение истории.** Итератор загружает страницы по мере необходимости и останавливается на неполной или пустой странице. Чтобы получить одну страницу, передайте идентификатор канала в `await client.posts.list(channel_id, page=0, per_page=100)`. Размер страницы — от 1 до 200 сообщений.
 
 ```python
-        async for post in client.posts.iter_channel(
-            os.environ["MM_CHANNEL_ID"], per_page=100
-        ):
-            print(post.id)
+async def read_history(client: MattermostClient) -> None:
+    async for post in client.posts.iter_channel(os.environ["MM_CHANNEL_ID"], per_page=100):
+        print(post.id)
 ```
 
 ## Получение WebSocket-событий

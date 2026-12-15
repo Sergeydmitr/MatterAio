@@ -23,7 +23,7 @@ uv add matteraio
 poetry add matteraio
 ```
 
-To try the 1.2.0 branch before release, use Git and pip.
+To install directly from the 1.2.0 branch, use Git and pip.
 
 ```bash
 python -m pip install "git+https://github.com/Sergeydmitr/MatterAio.git@1.2.0"
@@ -66,26 +66,26 @@ For password authentication, create the client without `token` and call `await c
 
 ## Work with channel posts
 
-Set `MM_CHANNEL_ID` to the ID of your test channel. Insert either snippet inside the `async with` block in `bot.py`, after `print`.
+Set `MM_CHANNEL_ID` to the ID of your test channel. Add either function above `main` in `bot.py`. Inside the `async with` block, call `await send_message(client)` or `await read_history(client)` after `print`.
 
 **Send a message.** Each run creates one post and prints its ID. The bot needs permission to post in this channel.
 
 ```python
-        channel_id = os.environ["MM_CHANNEL_ID"]
-        post = await client.posts.create(
-            channel_id=channel_id,
-            message="Hello from MatterAio!",
-        )
-        print(post.id)
+async def send_message(client: MattermostClient) -> None:
+    channel_id = os.environ["MM_CHANNEL_ID"]
+    post = await client.posts.create(
+        channel_id=channel_id,
+        message="Hello from MatterAio!",
+    )
+    print(post.id)
 ```
 
 **Read history.** The iterator requests pages as needed and stops at a short or empty page. For one page, call `await client.posts.list(channel_id, page=0, per_page=100)` with your channel ID. Page sizes range from 1 to 200.
 
 ```python
-        async for post in client.posts.iter_channel(
-            os.environ["MM_CHANNEL_ID"], per_page=100
-        ):
-            print(post.id)
+async def read_history(client: MattermostClient) -> None:
+    async for post in client.posts.iter_channel(os.environ["MM_CHANNEL_ID"], per_page=100):
+        print(post.id)
 ```
 
 ## Listen for WebSocket events

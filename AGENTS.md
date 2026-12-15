@@ -13,19 +13,20 @@ The local integration service is defined in `docker-compose.integration.yml`.
 
 ## Build, Test, and Development Commands
 
-- `uv sync --all-groups`: install runtime and development dependencies.
+- `uv sync --locked --all-groups`: install runtime and development dependencies.
 - `uv run ruff format .`: format the package and tests.
 - `uv run ruff check .`: run lint checks.
 - `uv run mypy src tests`: run strict type checks.
-- `uv run pytest`: run the default unit test suite.
+- `uv run --locked pytest -W error -m "not integration"`: run the default unit test suite.
 - `docker compose -f docker-compose.integration.yml up -d`: start the local Mattermost
-  preview server for live tests.
+  Team Edition server for live tests.
 - `MATTERAIO_RUN_INTEGRATION=1 uv run pytest tests/integration -m integration`: run live tests.
 
 ## Coding Style & Naming Conventions
 
-Target Python 3.12. Ruff is authoritative for formatting and imports, with a 100-character
-line length and lint rules `E`, `F`, `I`, and `UP`. Keep APIs async-only and explicit; avoid
+Target Python 3.11 and test through Python 3.15. Ruff is authoritative for formatting and
+imports, with a 100-character line length and lint rules `E`, `F`, `I`, and `UP`.
+Keep APIs async-only and explicit. Avoid
 helper methods that hide multiple Mattermost API calls. Use typed signatures for new code:
 mypy requires typed definitions, checks untyped bodies, and rejects implicit optional types.
 
@@ -48,7 +49,7 @@ or integration-test evidence.
 
 Do not commit tokens, Mattermost credentials, or local `.env` files. Use environment variables
 for live tests, such as `MATTERAIO_BASE_URL` and `MATTERAIO_RUN_INTEGRATION`. Treat the
-Mattermost preview container as local test infrastructure only.
+Mattermost Team Edition test container as local test infrastructure only.
 
 ## Agent-Specific Instructions
 
