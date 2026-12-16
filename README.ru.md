@@ -11,6 +11,7 @@
 [![Coverage thresholds](https://img.shields.io/badge/coverage_min-95%25_lines_%7C_90%25_branches-087F5B)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-555)](https://github.com/Sergeydmitr/MatterAio/blob/main/LICENSE)
 [![Загрузки за месяц](https://img.shields.io/pypi/dm/matteraio)](https://pypistats.org/packages/matteraio)
+[![Context7 Verified](https://img.shields.io/badge/Context7-Verified-16803c)](https://context7.com/sergeydmitr/matteraio)
 
 MatterAio — асинхронный клиент на Python для REST API v4 и WebSocket-событий Mattermost. С его помощью можно отправлять уведомления о сборках, читать историю каналов и реагировать на новые сообщения. Методы REST возвращают типизированные модели Pydantic.
 
