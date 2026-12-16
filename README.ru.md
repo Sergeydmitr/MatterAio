@@ -142,7 +142,7 @@ CI запускает Python 3.11–3.15 на Ubuntu и Python 3.15 на Windows
 Локальный просмотр документации
 
 ```bash
-uv run --locked --only-group docs mkdocs serve
+uv run --locked --only-group docs zensical serve
 ```
 
 Установите [uv](https://docs.astral.sh/uv/getting-started/installation/) и запустите проверки из корня репозитория.

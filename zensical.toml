@@ -1,0 +1,68 @@
+[project]
+site_name = "MatterAio"
+site_description = "Async Python client for Mattermost REST API v4 and WebSocket events. Build bots with typed Pydantic models, event handlers and async pagination."
+site_url = "https://sergeydmitr.github.io/MatterAio/"
+repo_url = "https://github.com/Sergeydmitr/MatterAio"
+repo_name = "Sergeydmitr/MatterAio"
+extra_css = [
+    "assets/theme.css",
+]
+nav = [
+    { "Home" = "index.md" },
+    { "Get started" = "quickstart.md" },
+    { "Guides" = [
+        { "Build a bot" = "bot.md" },
+        { "Code examples" = "examples.md" },
+    ] },
+    { "API reference" = [
+        { "Client and errors" = "endpoints.md" },
+        { "Users and authentication" = "endpoints/users.md" },
+        { "Teams" = "endpoints/teams.md" },
+        { "Channels" = "endpoints/channels.md" },
+        { "Posts" = "endpoints/posts.md" },
+        { "Reactions" = "endpoints/reactions.md" },
+        { "Files" = "endpoints/files.md" },
+        { "WebSocket events" = "endpoints/websocket.md" },
+    ] },
+    { "Compatibility" = [
+        { "Server versions" = "compatibility.md" },
+        { "1.2.0 baseline" = "baseline-1.2.0.md" },
+    ] },
+    { "Changelog" = "https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md" },
+]
+
+[project.theme]
+variant = "classic"
+logo = "assets/mark.svg"
+favicon = "assets/mark.svg"
+font = false
+features = [
+    "navigation.tabs",
+    "navigation.sections",
+    "navigation.top",
+    "content.code.copy",
+    "search.highlight",
+]
+palette = [
+    { "scheme" = "default", "primary" = "custom", "accent" = "teal", "toggle" = { "icon" = "material/weather-night", "name" = "Dark mode" } },
+    { "scheme" = "slate", "primary" = "custom", "accent" = "teal", "toggle" = { "icon" = "material/weather-sunny", "name" = "Light mode" } },
+]
+
+[project.markdown_extensions."attr_list"]
+
+[project.markdown_extensions."md_in_html"]
+
+[project.markdown_extensions."admonition"]
+
+[project.markdown_extensions."pymdownx.highlight"]
+
+[project.markdown_extensions."pymdownx.snippets"]
+base_path = [
+    "examples",
+]
+check_paths = true
+
+[project.markdown_extensions."pymdownx.superfences"]
+
+[project.markdown_extensions."pymdownx.tabbed"]
+alternate_style = true

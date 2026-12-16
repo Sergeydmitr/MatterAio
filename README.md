@@ -142,7 +142,7 @@ CI runs Python 3.11–3.15 on Ubuntu and Python 3.15 on Windows. Each run select
 Preview the documentation locally
 
 ```bash
-uv run --locked --only-group docs mkdocs serve
+uv run --locked --only-group docs zensical serve
 ```
 
 From the repository root, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the local checks.
