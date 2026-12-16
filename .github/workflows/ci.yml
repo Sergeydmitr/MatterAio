@@ -63,6 +63,33 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  codecov:
+    name: Publish unit test coverage
+    needs: unit
+    if: >-
+      !cancelled() && github.event_name != 'release' &&
+      (needs.unit.result == 'success' || needs.unit.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+          path: reports
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: reports/coverage.xml
+          disable_search: true
+          fail_ci_if_error: false
+
   integration:
     name: Mattermost ${{ matrix.mattermost }}
     runs-on: ubuntu-latest
