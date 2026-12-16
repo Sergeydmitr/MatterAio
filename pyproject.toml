@@ -1,7 +1,7 @@
 [project]
 name = "matteraio"
 version = "1.2.0"
-description = "Async Python client for the Mattermost REST API and WebSocket events."
+description = "Async Python client for Mattermost REST API v4 and WebSocket events with typed Pydantic models."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -12,7 +12,14 @@ requires-python = ">=3.11"
 keywords = [
     "api-client",
     "async",
+    "asyncio",
+    "httpx",
     "mattermost",
+    "mattermost-api",
+    "mattermost-bot",
+    "mattermost-client",
+    "pydantic",
+    "rest-api",
     "sdk",
     "websocket",
 ]
@@ -41,6 +48,8 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md"
+Changelog = "https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md"
 Homepage = "https://github.com/Sergeydmitr/MatterAio"
 Issues = "https://github.com/Sergeydmitr/MatterAio/issues"
 Repository = "https://github.com/Sergeydmitr/MatterAio"

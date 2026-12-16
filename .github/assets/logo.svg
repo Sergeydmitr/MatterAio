@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>MatterAio</title>
+  <rect width="128" height="128" rx="33" fill="#091831"/>
+  <path d="M22 84V42Q22 25 39 25H89Q106 25 106 42V72Q106 89 89 89H65L41 106V89" fill="none" stroke="#38dfcc" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M42 67V46L64 65L86 46V67" fill="none" stroke="#77baff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -1,15 +1,16 @@
-![MatterAio](https://raw.githubusercontent.com/Sergeydmitr/MatterAio/b2d7d902747810eda64bc350b8a8555dce1ef104/docs/assets/logo.svg)
+![MatterAio](https://raw.githubusercontent.com/Sergeydmitr/MatterAio/main/.github/assets/banner.png)
 
 # MatterAio
 
-[English](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/README.md) · Русский · [Справочник API](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/endpoints.md) · [История изменений](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/CHANGELOG.md)
+[English](https://github.com/Sergeydmitr/MatterAio/blob/main/README.md) · Русский · [Справочник API](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md) · [История изменений](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md)
 
 [![PyPI](https://img.shields.io/pypi/v/matteraio)](https://pypi.org/project/matteraio/)
-[![Python 3.11–3.15](https://img.shields.io/badge/Python-3.11%E2%80%933.15-3776AB)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3A1.2.0)
-[![Mattermost 10.11+](https://img.shields.io/badge/Mattermost-10.11%2B-316CF4)](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/compatibility.md)
-[![CI](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml/badge.svg?branch=1.2.0)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3A1.2.0)
-[![Coverage thresholds](https://img.shields.io/badge/coverage_min-95%25_lines_%7C_90%25_branches-087F5B)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3A1.2.0)
-[![Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-555)](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/LICENSE)
+[![Python 3.11–3.15](https://img.shields.io/badge/Python-3.11%E2%80%933.15-3776AB)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
+[![Mattermost 10.11+](https://img.shields.io/badge/Mattermost-10.11%2B-316CF4)](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/compatibility.md)
+[![CI](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
+[![Coverage thresholds](https://img.shields.io/badge/coverage_min-95%25_lines_%7C_90%25_branches-087F5B)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-555)](https://github.com/Sergeydmitr/MatterAio/blob/main/LICENSE)
+[![Загрузки за месяц](https://img.shields.io/pypi/dm/matteraio)](https://pypistats.org/packages/matteraio)
 
 MatterAio — асинхронный клиент на Python для REST API v4 и WebSocket-событий Mattermost. С его помощью можно отправлять уведомления о сборках, читать историю каналов и реагировать на новые сообщения. Методы REST возвращают типизированные модели Pydantic.
 
@@ -118,7 +119,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Диспетчер проходит аутентификацию при запуске. В разделе [WebSocket](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/endpoints/websocket.md) описаны типизированные события, фильтры и повторное подключение.
+Диспетчер проходит аутентификацию при запуске. В разделе [WebSocket](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints/websocket.md) описаны типизированные события, фильтры и повторное подключение.
 
 ## Обработка ошибок
 
@@ -132,7 +133,7 @@ asyncio.run(main())
 
 ## Совместимость
 
-MatterAio 1.2.0 поддерживает Mattermost начиная с 10.11. CI проверяет минимальную ветку, действующие версии с расширенной поддержкой (ESR) и актуальную стабильную ветку. Поддержка 10.11 со стороны Mattermost завершена. Для рабочих систем выберите поддерживаемую версию. Подробнее см. [матрицу серверов и различия API](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/compatibility.md).
+MatterAio 1.2.0 поддерживает Mattermost начиная с 10.11. CI проверяет минимальную ветку, действующие версии с расширенной поддержкой (ESR) и актуальную стабильную ветку. Поддержка 10.11 со стороны Mattermost завершена. Для рабочих систем выберите поддерживаемую версию. Подробнее см. [матрицу серверов и различия API](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/compatibility.md).
 
 CI запускает Python 3.11–3.15 на Ubuntu и Python 3.15 на Windows. Для каждой платформы выбирается последний доступный стабильный патч.
 
@@ -150,7 +151,7 @@ uv run --locked pytest -W error -m "not integration" --cov --cov-report=term --c
 uv run --locked python tests/check_coverage.py
 ```
 
-Модульные тесты должны покрывать минимум 95% строк и 90% ветвлений. Откройте `htmlcov/index.html` локально или скачайте артефакт `coverage` из завершённого [запуска CI](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3A1.2.0).
+Модульные тесты должны покрывать минимум 95% строк и 90% ветвлений. Откройте `htmlcov/index.html` локально или скачайте артефакт `coverage` из завершённого [запуска CI](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain).
 
 ### Интеграционные тесты
 
@@ -170,4 +171,4 @@ docker compose -f docker-compose.integration.yml down -v
 
 ## Лицензия
 
-[Apache License 2.0](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/LICENSE)
+[Apache License 2.0](https://github.com/Sergeydmitr/MatterAio/blob/main/LICENSE)
