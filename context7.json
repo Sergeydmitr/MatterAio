@@ -1,0 +1,12 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "MatterAio",
+  "description": "Async Python client for Mattermost REST API v4 and WebSocket events with typed Pydantic models, pagination and bot examples.",
+  "folders": ["ai", "docs", "docs/endpoints"],
+  "excludeFiles": ["index.md", "baseline-1.2.0.md", "quickstart.md", "examples.md", "bot.md"],
+  "rules": [
+    "Import the public API from matteraio. Use async with MattermostClient for REST requests.",
+    "Use MattermostWebSocketClient for events. MattermostEventDispatcher.start authenticates by default.",
+    "Use environment variables for tokens and ignore the bot's own posts when replying to events."
+  ]
+}

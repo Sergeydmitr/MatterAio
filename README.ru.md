@@ -137,7 +137,17 @@ MatterAio 1.2.0 поддерживает Mattermost начиная с 10.11. CI 
 
 CI запускает Python 3.11–3.15 на Ubuntu и Python 3.15 на Windows. Для каждой платформы выбирается последний доступный стабильный патч.
 
+## Документация для ИИ-ассистентов
+
+[llms.txt](https://sergeydmitr.github.io/MatterAio/llms.txt) · [llms-full.txt](https://sergeydmitr.github.io/MatterAio/llms-full.txt)
+
 ## Разработка
+
+После изменения руководств или примеров обновите Markdown для Context7 и добавьте `ai/guides.md` в коммит.
+
+```bash
+python scripts/build_ai_docs.py --update
+```
 
 Локальный просмотр документации
 

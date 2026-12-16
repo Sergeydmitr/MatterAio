@@ -41,7 +41,7 @@ export MM_TOKEN
 
 ## Publish a greeting
 
-Save this as `send_message.py`. The highlighted call returns a typed `Post`.
+Save this as `send_message.py`. The call to `client.posts.create` returns a typed `Post`.
 
 ```python title="send_message.py" hl_lines="11-13"
 --8<-- "send_message.py"

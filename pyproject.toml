@@ -95,6 +95,10 @@ testpaths = ["tests"]
 line-length = 100
 target-version = "py311"
 
+[tool.ruff.format]
+# Zensical snippet directives inside Python fences must stay verbatim.
+exclude = ["docs/bot.md", "docs/examples.md", "docs/quickstart.md"]
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
 

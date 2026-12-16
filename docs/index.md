@@ -90,3 +90,8 @@ print(post.id)
 [Server compatibility](compatibility.md) · [PyPI](https://pypi.org/project/matteraio/) ·
 [Report an issue](https://github.com/Sergeydmitr/MatterAio/issues) ·
 [Русский README](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ru.md)
+
+## AI assistants
+
+Use the [Markdown index](https://sergeydmitr.github.io/MatterAio/llms.txt) to find a specific API or
+[download the complete guide](https://sergeydmitr.github.io/MatterAio/llms-full.txt) with all 11 Python examples.

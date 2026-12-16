@@ -137,7 +137,17 @@ MatterAio 1.2.0 targets Mattermost 10.11 and later. CI tests the minimum series,
 
 CI runs Python 3.11–3.15 on Ubuntu and Python 3.15 on Windows. Each run selects the latest stable patch available for that platform.
 
+## Documentation for AI assistants
+
+[llms.txt](https://sergeydmitr.github.io/MatterAio/llms.txt) · [llms-full.txt](https://sergeydmitr.github.io/MatterAio/llms-full.txt)
+
 ## Development
+
+After editing guides or example scripts, refresh the Markdown for Context7 and commit `ai/guides.md`.
+
+```bash
+python scripts/build_ai_docs.py --update
+```
 
 Preview the documentation locally
 
