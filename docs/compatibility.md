@@ -24,7 +24,7 @@ sets the ESR dates. The [server release table](https://github.com/mattermost/doc
 in that snapshot lists older patch levels. Use [published releases](https://github.com/mattermost/mattermost/releases)
 to refresh patches and check prerelease flags before pinning CI images and before publishing.
 The [Preview run](baseline-1.2.0.md#live-integration-run) covered a REST workflow
-and delivery of a posted event. The expanded [integration suite](../tests/integration/test_live_mattermost.py)
+and delivery of a posted event. The expanded [integration suite](https://github.com/Sergeydmitr/MatterAio/blob/main/tests/integration/test_live_mattermost.py)
 uses PostgreSQL 16 and checks the reported server version when
 `MATTERAIO_MM_VERSION` is set. The local matrix used server binaries and
 configuration from the tagged Linux amd64 Team Edition images in reduced

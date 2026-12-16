@@ -1,0 +1,32 @@
+:root {
+  --md-primary-fg-color: #091831;
+  --md-primary-bg-color: #f3f9ff;
+}
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #38dfcc;
+}
+.md-tabs__link:hover, .md-tabs__item--active .md-tabs__link { color: #38dfcc; }
+.md-typeset .hero {
+  background: linear-gradient(115deg, #091831 35%, #123e59);
+  border-radius: .7rem;
+  color: #e5f3ff;
+  padding: clamp(1.2rem, 5vw, 3rem);
+}
+.md-typeset .hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 7vw, 3.6rem);
+  font-weight: 700;
+  letter-spacing: -.05em;
+  margin: 0;
+}
+.md-typeset .hero h1 span { color: #38dfcc; }
+.md-typeset .hero p { max-width: 34rem; }
+.md-typeset .hero .md-button {
+  border-color: #38dfcc;
+  color: #38dfcc;
+  margin: .25rem .4rem 0 0;
+}
+.md-typeset .hero .md-button--primary, .md-typeset .hero .md-button:hover {
+  background: #38dfcc;
+  color: #091831;
+}

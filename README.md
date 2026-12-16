@@ -2,7 +2,7 @@
 
 # MatterAio
 
-English · [Русский](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ru.md) · [API reference](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md) · [Changelog](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md) · [Examples](https://github.com/Sergeydmitr/MatterAio/tree/main/examples)
+English · [Documentation](https://sergeydmitr.github.io/MatterAio/) · [Русский](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ru.md) · [API reference](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md) · [Changelog](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md) · [Examples](https://github.com/Sergeydmitr/MatterAio/tree/main/examples)
 
 [![PyPI](https://img.shields.io/pypi/v/matteraio)](https://pypi.org/project/matteraio/)
 [![Python 3.11–3.15](https://img.shields.io/badge/Python-3.11%E2%80%933.15-3776AB)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
@@ -138,6 +138,12 @@ MatterAio 1.2.0 targets Mattermost 10.11 and later. CI tests the minimum series,
 CI runs Python 3.11–3.15 on Ubuntu and Python 3.15 on Windows. Each run selects the latest stable patch available for that platform.
 
 ## Development
+
+Preview the documentation locally
+
+```bash
+uv run --locked --only-group docs mkdocs serve
+```
 
 From the repository root, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the local checks.
 
