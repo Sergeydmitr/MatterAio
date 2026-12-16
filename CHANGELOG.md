@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.2.0 - Unreleased
+
+### Compatibility
+
+- Support Python 3.11 through 3.15 and Mattermost 10.11 or later with one API v4 client.
+  See the [compatibility matrix](docs/compatibility.md) for tested versions and server quirks.
+- Keep the existing public API. REST redirects now raise `ApiError`, including for downloads.
+  Configure the final server URL. Invalid thread filters and empty, `.` or `..` path segments
+  now raise `ValueError` before the client sends a request.
+
+### Security
+
+- Hide credentials in configuration and authentication model representations.
+  Serialized payloads still contain secrets and should stay out of logs.
+- Reject WebSocket redirects that change the scheme, host or effective port.
+- Require certifi 2026.10.18 or later to address PYSEC-2026-4320.
+
+### Fixed
+
+- Return an empty reaction list when Mattermost sends `null` after the last removal.
+  Preserve search results when highlight matches are `null`.
+- Parse numeric and HTTP-date `Retry-After` headers. Ignore invalid delays.
+- Close dispatcher-owned WebSocket connections on cancellation. Stop retrying permanent
+  connection errors such as invalid certificates and failed authorization.
+
+### Maintenance
+
+- Share REST response validation, request serialization and pagination across resources.
+- Refresh dependencies and run unit tests on six Python and OS combinations.
+  Enforce 95% line and 90% branch coverage and test three Mattermost releases with PostgreSQL.
+- Validate distributions and run CI before publishing to PyPI. Add English and Russian
+  guides with runnable examples.
+
+## 1.1.3 - 2026-09-01
+
+- Include the changes from the 1.1.2 Git tag in the PyPI package.
+- Allow websockets 17 and mypy 2. Refresh the lockfile and GitHub Actions.
+
+## 1.1.2 - 2026-08-31 (Git tag)
+
+- Validate page bounds, reject router cycles and report malformed WebSocket payloads
+  as `WebSocketProtocolError`. Expose structured WebSocket reply errors.
+- The package metadata at this tag still reported 1.1.1.
+
 ## 1.1.1 - 2026-05-05
 
 ### Added
@@ -12,6 +56,10 @@
 ### Fixed
 
 - Quote dynamic REST path segments before sending requests.
+
+## 1.1.0 - 2026-05-05 (Git tag)
+
+- This tag contained the changes listed under 1.1.1. Its package metadata still reported 1.0.2.
 
 ## 1.0.2 - 2026-05-05
 

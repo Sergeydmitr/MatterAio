@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from . import _responses
 from ._paths import quote_path
 from .exceptions import MattermostError
 from .models import LoginResponse, User, UserLoginRequest, UserSearchRequest
@@ -30,13 +31,13 @@ class UsersResource:
         response = await self._client._request(
             "POST",
             "/users/login",
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
         session_token = response.headers.get("Token")
-        if session_token is None:
+        if not session_token or not session_token.strip():
             raise MattermostError("Mattermost login response did not include a Token header.")
 
-        user = self._client._validate_response_model(response, User)
+        user = _responses.parse_model(response, User)
         self._client._set_token(session_token)
         self._client._set_bot_session(user)
         return LoginResponse(
@@ -84,13 +85,4 @@ class UsersResource:
             without_team=without_team,
             limit=limit,
         )
-        response = await self._client._request(
-            "POST",
-            "/users/search",
-            json=payload.model_dump(exclude_none=True),
-        )
-        return self._client._validate_model_list_data(
-            response,
-            User,
-            self._client._response_json(response),
-        )
+        return await self._client._request_list("POST", "/users/search", User, json=payload)

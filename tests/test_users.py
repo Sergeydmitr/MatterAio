@@ -5,7 +5,15 @@ import unittest
 
 import httpx
 
-from matteraio import MattermostClient, MattermostError
+from matteraio import (
+    LoginResponse,
+    MattermostClient,
+    MattermostConfig,
+    MattermostError,
+    User,
+    UserLoginRequest,
+    WebSocketCommand,
+)
 
 
 class UsersResourceTests(unittest.IsolatedAsyncioTestCase):
@@ -15,8 +23,8 @@ class UsersResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.method, "POST")
                 self.assertNotIn("Authorization", request.headers)
                 self.assertEqual(
-                    request.read(),
-                    b'{"login_id":"alice@example.com","password":"secret","token":"123456"}',
+                    json.loads(request.read()),
+                    {"login_id": "alice@example.com", "password": "secret", "token": "123456"},
                 )
                 return httpx.Response(
                     201,
@@ -206,3 +214,28 @@ class UsersResourceTests(unittest.IsolatedAsyncioTestCase):
             )
 
         self.assertEqual([user.username for user in users], ["alice", "alina"])
+
+    def test_credentials_are_hidden_but_serialization_is_preserved(self) -> None:
+        secret = "sensitive-value"
+        config = MattermostConfig("https://example.org", secret)
+        login = UserLoginRequest(login_id="test", password=secret, token=secret)
+        response = LoginResponse(user=User(id="u", username="test"), token=secret)
+        command = WebSocketCommand(seq=1, action="authentication_challenge", data={"token": secret})
+        for item in (config, login, response, command):
+            self.assertNotIn(secret, repr(item))
+            self.assertNotIn(secret, str(item))
+        self.assertEqual(login.model_dump()["password"], secret)
+        self.assertEqual(response.token, secret)
+        self.assertEqual(command.model_dump()["data"]["token"], secret)
+
+    async def test_blank_token_does_not_initialize_session(self) -> None:
+        transport = httpx.MockTransport(
+            lambda request: httpx.Response(
+                200, headers={"Token": " "}, json={"id": "u", "username": "test"}
+            )
+        )
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            with self.assertRaises(MattermostError):
+                await client.users.login(login_id="test", password="secret")
+            self.assertIsNone(client.bot_session)
+            self.assertFalse(client.config.token)

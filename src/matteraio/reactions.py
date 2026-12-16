@@ -24,7 +24,7 @@ class ReactionsResource:
             "POST",
             "/reactions",
             Reaction,
-            json=payload.model_dump(),
+            json=payload,
         )
 
     async def remove(self, user_id: str, post_id: str, emoji_name: str) -> StatusOK:
@@ -38,9 +38,7 @@ class ReactionsResource:
         )
 
     async def list(self, post_id: str) -> builtins.list[Reaction]:
-        response = await self._client._request("GET", f"/posts/{quote_path(post_id)}/reactions")
-        return self._client._validate_model_list_data(
-            response,
-            Reaction,
-            self._client._response_json(response),
+        # Mattermost can return JSON null after the final reaction is removed.
+        return await self._client._request_list(
+            "GET", f"/posts/{quote_path(post_id)}/reactions", Reaction, null_as_empty=True
         )

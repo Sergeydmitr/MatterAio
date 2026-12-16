@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 import httpx
@@ -68,7 +69,9 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
         async def handler(request: httpx.Request) -> httpx.Response:
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/posts")
-            self.assertEqual(request.read(), b'{"channel_id":"channel-1","message":"hello"}')
+            self.assertEqual(
+                json.loads(request.read()), {"channel_id": "channel-1", "message": "hello"}
+            )
             return httpx.Response(
                 201,
                 json={
@@ -97,8 +100,12 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/posts")
             self.assertEqual(
-                request.read(),
-                b'{"channel_id":"channel-1","message":"with file","file_ids":["file-1","file-2"]}',
+                json.loads(request.read()),
+                {
+                    "channel_id": "channel-1",
+                    "message": "with file",
+                    "file_ids": ["file-1", "file-2"],
+                },
             )
             return httpx.Response(
                 201,
@@ -136,8 +143,8 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.method, "PUT")
                 self.assertEqual(request.url.path, "/api/v4/posts/post-1")
                 self.assertEqual(
-                    request.read(),
-                    b'{"id":"post-1","message":"updated","is_pinned":true}',
+                    json.loads(request.read()),
+                    {"id": "post-1", "message": "updated", "is_pinned": True},
                 )
                 return httpx.Response(
                     200, json=_post_payload(message="updated") | {"is_pinned": True}
@@ -147,8 +154,7 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.method, "PUT")
                 self.assertEqual(request.url.path, "/api/v4/posts/post-1/patch")
                 self.assertEqual(
-                    request.read(),
-                    b'{"message":"patched","file_ids":["file-1"]}',
+                    json.loads(request.read()), {"message": "patched", "file_ids": ["file-1"]}
                 )
                 return httpx.Response(200, json=_post_payload(message="patched"))
 
@@ -184,6 +190,7 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.url.path, "/api/v4/posts/post-1/thread")
                 self.assertEqual(request.url.params["perPage"], "20")
                 self.assertEqual(request.url.params["fromPost"], "post-0")
+                self.assertEqual(request.url.params["fromCreateAt"], "1000")
                 self.assertEqual(request.url.params["direction"], "up")
                 self.assertEqual(request.url.params["collapsedThreads"], "true")
                 return httpx.Response(200, json=_post_list_payload())
@@ -208,6 +215,7 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
                 "post-1",
                 per_page=20,
                 from_post="post-0",
+                from_create_at=1000,
                 direction="up",
                 collapsed_threads=True,
             )
@@ -282,8 +290,14 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/teams/team-1/posts/search")
             self.assertEqual(
-                request.read(),
-                b'{"terms":"deploy","is_or_search":true,"time_zone_offset":180,"page":1,"per_page":20}',
+                json.loads(request.read()),
+                {
+                    "terms": "deploy",
+                    "is_or_search": True,
+                    "time_zone_offset": 180,
+                    "page": 1,
+                    "per_page": 20,
+                },
             )
             return httpx.Response(
                 200,
@@ -327,7 +341,7 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
 
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/posts/ids")
-            self.assertEqual(request.read(), b'["post-1","post-2"]')
+            self.assertEqual(json.loads(request.read()), ["post-1", "post-2"])
             return httpx.Response(
                 200,
                 json=[_post_payload("post-1"), _post_payload("post-2", "second")],
@@ -377,3 +391,95 @@ class PostsResourceTests(unittest.IsolatedAsyncioTestCase):
         ) as client:
             with self.assertRaises(ValueError):
                 await client.posts.list("channel-1", since=1, page=1)
+
+    async def test_thread_rejects_incompatible_cursors_before_request(self) -> None:
+        def unexpected(request: httpx.Request) -> httpx.Response:
+            raise AssertionError("Invalid thread parameters reached HTTP transport")
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(unexpected)
+        ) as client:
+            with self.assertRaises(ValueError):
+                await client.posts.thread("post", from_post="other")
+            with self.assertRaises(ValueError):
+                await client.posts.thread("post", from_create_at=1, from_update_at=2)
+            with self.assertRaises(ValueError):
+                await client.posts.thread("post", updates_only=True)
+            with self.assertRaises(ValueError):
+                await client.posts.thread(
+                    "post", updates_only=True, from_update_at=1, direction="up"
+                )
+            with self.assertRaises(ValueError):
+                await client.posts.thread("post", direction="sideways")
+
+    async def test_thread_update_cursor_and_explicit_false_flags(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            self.assertEqual(
+                dict(request.url.params),
+                {
+                    "fromUpdateAt": "1250",
+                    "skipFetchThreads": "false",
+                    "collapsedThreadsExtended": "true",
+                    "updatesOnly": "true",
+                },
+            )
+            return httpx.Response(200, json=_post_list_payload())
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            result = await client.posts.thread(
+                "post-1",
+                from_update_at=1250,
+                skip_fetch_threads=False,
+                collapsed_threads_extended=True,
+                updates_only=True,
+            )
+        self.assertEqual(result.order, ["post-1"])
+
+    async def test_history_since_omits_pagination_and_after_keeps_it(self) -> None:
+        queries: list[dict[str, str]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            queries.append(dict(request.url.params))
+            return httpx.Response(200, json=_post_list_payload())
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            await client.posts.list("channel", since=0)
+            await client.posts.list("channel", after="post-1")
+        self.assertEqual(
+            queries,
+            [
+                {"since": "0", "include_deleted": "false"},
+                {"after": "post-1", "page": "0", "per_page": "60", "include_deleted": "false"},
+            ],
+        )
+
+    async def test_iterator_counts_missing_ids_in_page_size(self) -> None:
+        pages: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            pages.append(request.url.params["page"])
+            data = _post_list_payload("p2")
+            if len(pages) == 1:
+                data = _post_list_payload("p1")
+                data["order"] = ["missing", "p1"]
+            return httpx.Response(200, json=data)
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            ids = [p.id async for p in client.posts.iter_channel("channel", page=2, per_page=2)]
+        self.assertEqual(ids, ["p1", "p2"])
+        self.assertEqual(pages, ["2", "3"])
+
+    async def test_search_accepts_null_highlights_without_losing_posts(self) -> None:
+        payload = _post_list_payload()
+        payload["matches"] = None
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            result = await client.posts.search("team", "hello")
+        self.assertEqual(result.matches, {})
+        self.assertEqual(result.posts["post-1"].message, "hello")

@@ -18,6 +18,20 @@
 | `client.posts.get_by_ids(post_ids)` | `POST /posts/ids` | Fetch posts by a batch of post IDs. |
 | `client.posts.files_info(post_id, ...)` | `GET /posts/{post_id}/files/info` | Get file metadata attached to a post. |
 
+## Thread pagination
+
+For `posts.thread()`, pass a nonzero `from_create_at` with `from_post`.
+Use either `from_create_at` or `from_update_at`. Direction can be `up` or `down`.
+With `updates_only=True`, supply a nonzero `from_update_at` and omit direction
+or use `down`. Invalid combinations raise `ValueError` before the request.
+
+For `posts.list()`, use one of `before` and `after` at a time. When both are
+supplied, the reviewed servers give precedence to `after`.
+
+MatterAio forwards `type` to the server. On 10.11.26, 11.7.16 and 12.1.1,
+requesting a custom type also returned ordinary posts. Do not rely on this
+parameter to exclude other post types. The SDK preserves server pagination.
+
 ## Returned Data
 
 Post lookup, create, update, patch, and batch lookup methods return `Post` or `list[Post]`.
@@ -47,7 +61,7 @@ Post lookup, create, update, patch, and batch lookup methods return `Post` or `l
 | `has_next` | `bool or None` | Whether more posts are available. |
 
 `search(...)` returns `PostSearchResponse`, which has all `PostList` fields plus a `matches`
-field of type `dict[str, list[str]]`. `files_info(...)` returns `list[FileInfo]`.
+field of type `dict[str, list[str]]`. A missing or null `matches` field becomes an empty dictionary. `files_info(...)` returns `list[FileInfo]`.
 `delete(...)`, `pin(...)`, and `unpin(...)` return `StatusOK` with a `status` field.
 
 ## Examples

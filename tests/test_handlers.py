@@ -131,3 +131,19 @@ class MattermostEventRouterTests(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaisesRegex(TypeError, "async callables"):
             await router.dispatch(_posted_event())
+
+    async def test_unrestricted_handler_and_synchronous_filter(self) -> None:
+        dispatcher = MattermostEventDispatcher()
+        first, second = MattermostEventRouter(), MattermostEventRouter()
+        dispatcher.include_routers(first, second)
+        received: list[str | None] = []
+
+        @first.on(None, lambda event: event.event != "ignored")
+        async def record(event: WebSocketHandlerEvent) -> None:
+            received.append(event.event)
+
+        self.assertEqual(dispatcher.routers, (first, second))
+        self.assertIs(first.handlers[0].callback, record)
+        self.assertEqual(await dispatcher.feed_event(WebSocketMessage(event="ignored")), 0)
+        self.assertEqual(await dispatcher.feed_event(WebSocketMessage(event="new_event")), 1)
+        self.assertEqual(received, ["new_event"])

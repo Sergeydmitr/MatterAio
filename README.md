@@ -1,91 +1,101 @@
+![MatterAio](https://raw.githubusercontent.com/Sergeydmitr/MatterAio/b2d7d902747810eda64bc350b8a8555dce1ef104/docs/assets/logo.svg)
+
 # MatterAio
 
-Async Python client for the Mattermost REST API and WebSocket events.
+English · [Русский](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/README.ru.md) · [API reference](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/endpoints.md) · [Changelog](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/CHANGELOG.md)
 
-MatterAio is intentionally small and explicit:
+[![PyPI](https://img.shields.io/pypi/v/matteraio)](https://pypi.org/project/matteraio/)
+[![Python 3.11–3.15](https://img.shields.io/badge/Python-3.11%E2%80%933.15-3776AB)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3A1.2.0)
+[![Mattermost 10.11+](https://img.shields.io/badge/Mattermost-10.11%2B-316CF4)](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/compatibility.md)
+[![CI](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml/badge.svg?branch=1.2.0)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3A1.2.0)
+[![Coverage thresholds](https://img.shields.io/badge/coverage_min-95%25_lines_%7C_90%25_branches-087F5B)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3A1.2.0)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-555)](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/LICENSE)
 
-- async-only
-- thin wrapper over Mattermost API v4
-- no hidden multi-step workflows
-- typed responses with Pydantic models
+MatterAio is an async Python client for the Mattermost REST API v4 and WebSocket events. Send build notifications, read channel history or react to new posts. REST methods return typed Pydantic models.
 
 ## Installation
 
-With `pip`:
+Use Python 3.11 or later. Choose one command to install the latest release from PyPI.
 
 ```bash
-pip install matteraio
-```
-
-With Poetry:
-
-```bash
+python -m pip install matteraio
+uv add matteraio
 poetry add matteraio
 ```
 
-With `uv`:
+To install directly from the 1.2.0 branch, use Git and pip.
 
 ```bash
-uv add matteraio
+python -m pip install "git+https://github.com/Sergeydmitr/MatterAio.git@1.2.0"
 ```
 
-## Quick Start
+## Check your bot token
 
-Create a bot token in Mattermost and pass it to `MattermostClient`.
+Create a bot in Mattermost and grant it access to a test channel. Set `MM_URL` to the final HTTPS address of your server. A URL ending in `/api/v4` also works. The REST client rejects redirects.
+
+Provide the bot token in `MM_TOKEN` through your secret manager or enter it in Bash without saving it in shell history.
+
+```bash
+export MM_URL="https://chat.example.org"
+read -rsp "Mattermost token: " MM_TOKEN && echo
+export MM_TOKEN
+```
+
+Save this as `bot.py` and run `python bot.py`. It prints the bot’s username without sending a message. The context manager closes the HTTP client on exit.
 
 ```python
 import asyncio
+import os
 
 from matteraio import MattermostClient
 
 
 async def main() -> None:
     async with MattermostClient(
-        base_url="https://mattermost.example.com",
-        token="YOUR_BOT_TOKEN",
+        base_url=os.environ["MM_URL"],
+        token=os.environ["MM_TOKEN"],
     ) as client:
         bot = await client.init_session()
-        print(bot.username)
-
-        team = await client.teams.get_by_name("engineering")
-        channel = await client.channels.get_by_name(team.id, "town-square")
-
-        post = await client.posts.create(
-            channel_id=channel.id,
-            message="Hello from matteraio",
-        )
-
-        thread = await client.posts.thread(post.id)
-        users = await client.users.search("alice", team_id=team.id, limit=10)
-
-        print(post.id, len(thread.posts), [user.username for user in users])
+        print(f"@{bot.username}")
 
 
 asyncio.run(main())
 ```
 
-If you need login/password authentication instead of a bot token, construct the client without
-`token` and call `client.users.login(...)`. Token changes inside one client instance are not
-supported; create a new client when credentials change.
+For password authentication, create the client without `token` and call `await client.users.login(login_id=login, password=password)`. Create a new client when switching credentials.
 
-## Pagination Helpers
+## Work with channel posts
 
-Paginated list endpoints can be consumed page by page with the regular `list(...)` methods, or
-as async iterators when you want all items until Mattermost returns a short or empty page.
+Set `MM_CHANNEL_ID` to the ID of your test channel. Add either function above `main` in `bot.py`. Inside the `async with` block, call `await send_message(client)` or `await read_history(client)` after `print`.
+
+**Send a message.** Each run creates one post and prints its ID. The bot needs permission to post in this channel.
 
 ```python
-async for channel in client.channels.iter_all(team.id, per_page=100):
-    print(channel.name)
-
-async for post in client.posts.iter_channel(channel.id, per_page=100):
-    print(post.message)
+async def send_message(client: MattermostClient) -> None:
+    channel_id = os.environ["MM_CHANNEL_ID"]
+    post = await client.posts.create(
+        channel_id=channel_id,
+        message="Hello from MatterAio!",
+    )
+    print(post.id)
 ```
 
-## WebSocket Handlers
-
-Use routers and decorators to handle incoming WebSocket events.
+**Read history.** The iterator requests pages as needed and stops at a short or empty page. For one page, call `await client.posts.list(channel_id, page=0, per_page=100)` with your channel ID. Page sizes range from 1 to 200.
 
 ```python
+async def read_history(client: MattermostClient) -> None:
+    async for post in client.posts.iter_channel(os.environ["MM_CHANNEL_ID"], per_page=100):
+        print(post.id)
+```
+
+## Listen for WebSocket events
+
+Run this as a separate script using the same `MM_URL` and `MM_TOKEN`. Send a message in a channel the bot can read. The handler prints the channel and post IDs. Press Ctrl+C to stop.
+
+```python
+import asyncio
+import os
+
 from matteraio import MattermostEventDispatcher, MattermostWebSocketClient, PostedEvent
 
 dispatcher = MattermostEventDispatcher()
@@ -93,45 +103,71 @@ dispatcher = MattermostEventDispatcher()
 
 @dispatcher.on(PostedEvent)
 async def on_posted(event: PostedEvent) -> None:
-    print(event.data.post.message)
+    post = event.data.post
+    print(post.channel_id, post.id)
 
 
 async def main() -> None:
     async with MattermostWebSocketClient(
-        base_url="https://mattermost.example.com",
-        token="YOUR_BOT_TOKEN",
+        base_url=os.environ["MM_URL"],
+        token=os.environ["MM_TOKEN"],
     ) as websocket:
         await dispatcher.start(websocket)
+
+
+asyncio.run(main())
 ```
 
-## Documentation
+The dispatcher authenticates on startup. See the [WebSocket reference](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/endpoints/websocket.md) for typed events, filters and explicit reconnection.
 
-- [Endpoint reference](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md):
-  REST docs split by Mattermost API area, plus WebSocket and handler references.
+## Handling errors
+
+| Exception | What to check |
+| --- | --- |
+| `AuthError` | Check the token (401) or channel permissions (403). |
+| `RateLimitError` | On HTTP 429, inspect `retry_after` in seconds. It may be `None`. |
+| `TransportError` | Check connectivity before retrying. A timed-out write may have succeeded. |
+| `ResponseValidationError` | Check the server response schema. Avoid logging raw bodies. |
+| `WebSocketError` | Check the connection and authentication before reconnecting. |
+
+## Compatibility
+
+MatterAio 1.2.0 targets Mattermost 10.11 and later. CI tests the minimum series, active ESR releases and the latest stable series. Mattermost 10.11 has reached end of support. Choose a maintained version for production. See the [server matrix and API differences](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/docs/compatibility.md).
+
+CI runs Python 3.11–3.15 on Ubuntu and Python 3.15 on Windows. Each run selects the latest stable patch available for that platform.
 
 ## Development
 
-Install development dependencies:
+From the repository root, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the local checks.
 
 ```bash
-uv sync --all-groups
+uv sync --locked --all-groups
+uv run --locked ruff format --check .
+uv run --locked ruff check .
+uv run --locked ruff check --select S src
+uv run --locked mypy src tests
+uv run --locked pytest -W error -m "not integration" --cov --cov-report=term --cov-report=xml --cov-report=html
+uv run --locked python tests/check_coverage.py
 ```
 
-Run local checks:
+Unit tests must cover at least 95% of lines and 90% of branches. Open `htmlcov/index.html` locally or download the `coverage` artifact from a completed [CI run](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3A1.2.0).
+
+### Integration tests
+
+Use a fresh Docker Compose stack for each server version. The tests create accounts, teams, channels, files and posts. Run them only against a disposable local server. The last command removes the test containers and volumes.
 
 ```bash
-uv run ruff format .
-uv run ruff check .
-uv run mypy src tests
-uv run pytest
-```
-
-Run opt-in integration tests against a local Mattermost preview server:
-
-```bash
+unset MATTERAIO_BASE_URL
+export MATTERAIO_MM_VERSION=12.1.1
 docker compose -f docker-compose.integration.yml up -d
-MATTERAIO_RUN_INTEGRATION=1 uv run pytest tests/integration -m integration
+MATTERAIO_RUN_INTEGRATION=1 uv run --locked pytest tests/integration -m integration
 docker compose -f docker-compose.integration.yml down -v
 ```
 
-Set `MATTERAIO_BASE_URL` to override the default integration server URL.
+## Contributing
+
+[Report an issue](https://github.com/Sergeydmitr/MatterAio/issues) with a minimal example and the Python, MatterAio and Mattermost versions. Remove tokens and private data. For pull requests, add a regression test and run the local checks.
+
+## License
+
+[Apache License 2.0](https://github.com/Sergeydmitr/MatterAio/blob/1.2.0/LICENSE)

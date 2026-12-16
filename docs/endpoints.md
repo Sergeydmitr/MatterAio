@@ -21,6 +21,10 @@ these models are ignored by MatterAio.
 Pagination uses zero-based `page` values and accepts `per_page` values from 1 through the
 Mattermost maximum of 200. Invalid values raise `ValueError` before a request is sent.
 
+Empty path segments and the special segments `.` and `..` raise `ValueError` before
+a request is sent. Configure the final server URL because REST redirects raise
+`ApiError`, including during file downloads.
+
 ## REST Resources
 
 | Area | Description |
@@ -39,8 +43,14 @@ Mattermost maximum of 200. Invalid values raise `ValueError` before a request is
 ## Errors
 
 REST methods raise `TransportError` for network failures and `ApiError` for non-2xx responses.
-`AuthError` covers `401` and `403`; `RateLimitError` covers `429`.
+`AuthError` covers `401` and `403`. For `429`, inspect `RateLimitError.retry_after`.
+The client converts a numeric delay or HTTP date to seconds. Past dates yield zero.
+Missing or invalid values yield `None`. The client does not retry REST requests automatically.
 `ResponseValidationError` is raised when a successful REST response cannot be decoded or does
 not match the typed model expected by the SDK. It includes request method, path, status code,
 request ID when present, and the raw response body. WebSocket methods raise `WebSocketError`
 subclasses for connection, protocol, timeout, and closed-connection failures.
+
+Avoid logging raw response bodies and serialized authentication payloads.
+String representations hide password and token fields, but serialization retains
+their values for use on the wire.

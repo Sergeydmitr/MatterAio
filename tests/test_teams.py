@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 import httpx
@@ -95,8 +96,8 @@ class TeamsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/teams")
             self.assertEqual(
-                request.read(),
-                b'{"name":"engineering","display_name":"Engineering","type":"O"}',
+                json.loads(request.read()),
+                {"name": "engineering", "display_name": "Engineering", "type": "O"},
             )
             return httpx.Response(
                 201,
@@ -215,8 +216,8 @@ class TeamsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/teams/search")
             self.assertEqual(
-                request.read(),
-                b'{"term":"eng","page":1,"per_page":20,"allow_open_invite":true}',
+                json.loads(request.read()),
+                {"term": "eng", "page": 1, "per_page": 20, "allow_open_invite": True},
             )
             return httpx.Response(
                 200,
@@ -248,13 +249,16 @@ class TeamsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "PUT")
             self.assertEqual(request.url.path, "/api/v4/teams/team-1")
             self.assertEqual(
-                request.read(),
-                (
-                    b'{"id":"team-1","display_name":"Engineering",'
-                    b'"description":"Core engineering","company_name":"Example",'
-                    b'"allowed_domains":"example.com","invite_id":"invite-1",'
-                    b'"allow_open_invite":true}'
-                ),
+                json.loads(request.read()),
+                {
+                    "id": "team-1",
+                    "display_name": "Engineering",
+                    "description": "Core engineering",
+                    "company_name": "Example",
+                    "allowed_domains": "example.com",
+                    "invite_id": "invite-1",
+                    "allow_open_invite": True,
+                },
             )
             return httpx.Response(
                 200,
@@ -293,8 +297,8 @@ class TeamsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "PUT")
             self.assertEqual(request.url.path, "/api/v4/teams/team-1/patch")
             self.assertEqual(
-                request.read(),
-                b'{"description":"Updated description","allow_open_invite":false}',
+                json.loads(request.read()),
+                {"description": "Updated description", "allow_open_invite": False},
             )
             return httpx.Response(
                 200,
@@ -369,7 +373,9 @@ class TeamsResourceTests(unittest.IsolatedAsyncioTestCase):
             if len(calls) == 2:
                 self.assertEqual(request.method, "POST")
                 self.assertEqual(request.url.path, "/api/v4/teams/team-1/members")
-                self.assertEqual(request.read(), b'{"team_id":"team-1","user_id":"user-1"}')
+                self.assertEqual(
+                    json.loads(request.read()), {"team_id": "team-1", "user_id": "user-1"}
+                )
                 return httpx.Response(201, json=_team_member_payload())
 
             if len(calls) == 3:
@@ -387,7 +393,7 @@ class TeamsResourceTests(unittest.IsolatedAsyncioTestCase):
 
             self.assertEqual(request.method, "PUT")
             self.assertEqual(request.url.path, "/api/v4/teams/team-1/members/user-1/roles")
-            self.assertEqual(request.read(), b'{"roles":"team_user team_admin"}')
+            self.assertEqual(json.loads(request.read()), {"roles": "team_user team_admin"})
             return httpx.Response(200, json={"status": "OK"})
 
         transport = httpx.MockTransport(handler)
@@ -418,3 +424,31 @@ class TeamsResourceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(member.roles, "team_user team_admin")
         self.assertEqual(removed.status, "OK")
         self.assertEqual(roles_updated.status, "OK")
+
+    async def test_member_iterator_preserves_filters_and_start_page(self) -> None:
+        pages: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            params = request.url.params
+            pages.append(params["page"])
+            self.assertEqual(params["per_page"], "2")
+            self.assertEqual(params["sort"], "Username")
+            self.assertEqual(params["exclude_deleted_users"], "true")
+            ids = ["u1", "u2"] if len(pages) == 1 else ["u3"]
+            return httpx.Response(200, json=[_team_member_payload(user_id=u) for u in ids])
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            members = client.teams.iter_members(
+                "team-1", page=2, per_page=2, sort="Username", exclude_deleted_users=True
+            )
+            self.assertEqual(pages, [])
+            self.assertEqual([m.user_id async for m in members], ["u1", "u2", "u3"])
+            self.assertEqual(pages, ["2", "3"])
+
+    async def test_team_search_accepts_a_plain_list(self) -> None:
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json=[_team_payload()]))
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            result = await client.teams.search("eng")
+        self.assertEqual([team.id for team in result], ["team-1"])

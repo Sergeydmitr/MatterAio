@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 import httpx
 
-from matteraio import MattermostClient
+from matteraio import MattermostClient, ResponseValidationError
 
 
 def _reaction_payload(emoji_name: str = "thumbsup") -> dict[str, object]:
@@ -22,8 +23,8 @@ class ReactionsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/reactions")
             self.assertEqual(
-                request.read(),
-                b'{"user_id":"user-1","post_id":"post-1","emoji_name":"thumbsup"}',
+                json.loads(request.read()),
+                {"user_id": "user-1", "post_id": "post-1", "emoji_name": "thumbsup"},
             )
             return httpx.Response(201, json=_reaction_payload())
 
@@ -115,3 +116,18 @@ class ReactionsResourceTests(unittest.IsolatedAsyncioTestCase):
             reactions = await client.reactions.list("post-1")
 
         self.assertEqual([reaction.emoji_name for reaction in reactions], ["thumbsup", "eyes"])
+
+    async def test_empty_reactions_accept_json_null_only_for_reactions(self) -> None:
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, content=b"null"))
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            self.assertEqual(await client.reactions.list("post-1"), [])
+            with self.assertRaises(ResponseValidationError):
+                await client.teams.list()
+
+    async def test_malformed_reactions_still_raise(self) -> None:
+        for body in (b"", b"{}", b"false", b"[null]"):
+            with self.subTest(body=body):
+                transport = httpx.MockTransport(lambda request: httpx.Response(200, content=body))
+                async with MattermostClient("https://example.org", transport=transport) as client:
+                    with self.assertRaises(ResponseValidationError):
+                        await client.reactions.list("post-1")

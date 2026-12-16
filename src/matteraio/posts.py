@@ -52,7 +52,7 @@ class PostsResource:
             "POST",
             "/posts",
             Post,
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
 
     async def update(
@@ -75,7 +75,7 @@ class PostsResource:
             "PUT",
             f"/posts/{quote_path(post_id)}",
             Post,
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
 
     async def patch(
@@ -99,7 +99,7 @@ class PostsResource:
             "PUT",
             f"/posts/{quote_path(post_id)}/patch",
             Post,
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
 
     async def delete(self, post_id: str) -> StatusOK:
@@ -122,7 +122,15 @@ class PostsResource:
         updates_only: bool | None = None,
     ) -> PostList:
         validate_optional_page_args(None, per_page)
-        params: dict[str, object] = {}
+        if from_post and not from_create_at:
+            raise ValueError("from_post requires from_create_at")
+        if from_create_at and from_update_at:
+            raise ValueError("from_create_at and from_update_at are mutually exclusive")
+        if direction and direction not in ("up", "down"):
+            raise ValueError("direction must be 'up' or 'down'")
+        if updates_only and (not from_update_at or direction == "up"):
+            raise ValueError("updates_only requires from_update_at and excludes direction 'up'")
+        params: dict[str, str | int | bool] = {}
         if per_page is not None:
             params["perPage"] = per_page
         if from_post is not None:
@@ -170,7 +178,7 @@ class PostsResource:
         resolved_per_page = 60 if per_page is None else per_page
         validate_page_args(resolved_page, resolved_per_page)
 
-        params: dict[str, object] = {"include_deleted": include_deleted}
+        params: dict[str, str | int | bool] = {"include_deleted": include_deleted}
         if since is None:
             params["page"] = resolved_page
             params["per_page"] = resolved_per_page
@@ -245,7 +253,7 @@ class PostsResource:
             "POST",
             f"/teams/{quote_path(team_id)}/posts/search",
             PostSearchResponse,
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
 
     async def pin(self, post_id: str) -> StatusOK:
@@ -259,12 +267,7 @@ class PostsResource:
         )
 
     async def get_by_ids(self, post_ids: builtins.list[str]) -> builtins.list[Post]:
-        response = await self._client._request("POST", "/posts/ids", json=post_ids)
-        return self._client._validate_model_list_data(
-            response,
-            Post,
-            self._client._response_json(response),
-        )
+        return await self._client._request_list("POST", "/posts/ids", Post, json=post_ids)
 
     async def files_info(
         self,
@@ -272,13 +275,9 @@ class PostsResource:
         *,
         include_deleted: bool = False,
     ) -> builtins.list[FileInfo]:
-        response = await self._client._request(
+        return await self._client._request_list(
             "GET",
             f"/posts/{quote_path(post_id)}/files/info",
-            params={"include_deleted": include_deleted},
-        )
-        return self._client._validate_model_list_data(
-            response,
             FileInfo,
-            self._client._response_json(response),
+            params={"include_deleted": include_deleted},
         )

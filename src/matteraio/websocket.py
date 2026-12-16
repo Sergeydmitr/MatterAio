@@ -3,12 +3,14 @@ from __future__ import annotations
 import asyncio
 import json
 from json import JSONDecodeError
+from ssl import SSLCertVerificationError
 from types import TracebackType
 from typing import Any, NoReturn
 
 from pydantic import ValidationError
 from websockets.asyncio.client import ClientConnection, connect
-from websockets.exceptions import ConnectionClosed, InvalidURI, WebSocketException
+from websockets.exceptions import ConnectionClosed, InvalidStatus, WebSocketException
+from websockets.uri import parse_uri
 
 from .config import MattermostConfig
 from .events import (
@@ -24,6 +26,30 @@ from .exceptions import (
     WebSocketProtocolError,
     WebSocketTimeoutError,
 )
+
+
+class _SameOriginConnect(connect):
+    def process_redirect(self, exc: Exception) -> Exception | str:
+        # Authentication is sent after the handshake, even if headers were stripped.
+        target = super().process_redirect(exc)
+        if isinstance(target, str):
+            source = parse_uri(self.uri)
+            destination = parse_uri(target)
+            if (source.secure, source.host, source.port) != (
+                destination.secure,
+                destination.host,
+                destination.port,
+            ):
+                return exc
+        return target
+
+
+def _retryable(error: BaseException | None) -> bool:
+    if isinstance(error, InvalidStatus):
+        return error.response.status_code in {408, 429, 500, 502, 503, 504}
+    return isinstance(error, (OSError, EOFError)) and not isinstance(
+        error, SSLCertVerificationError
+    )
 
 
 class MattermostWebSocketClient:
@@ -103,7 +129,9 @@ class MattermostWebSocketClient:
             try:
                 await self._connect_once()
                 break
-            except WebSocketConnectionError:
+            except WebSocketConnectionError as exc:
+                if not _retryable(exc.__cause__):
+                    raise
                 if (
                     self._reconnect_max_attempts is not None
                     and attempt >= self._reconnect_max_attempts
@@ -113,7 +141,11 @@ class MattermostWebSocketClient:
                 delay = min(self._reconnect_max_delay, delay * 2)
 
         if self._restore_authentication:
-            await self.authenticate()
+            try:
+                await self.authenticate()
+            except (Exception, asyncio.CancelledError):
+                await self.aclose()
+                raise
 
     async def aclose(self, code: int = 1000, reason: str = "") -> None:
         if self._websocket is None:
@@ -242,7 +274,7 @@ class MattermostWebSocketClient:
 
     async def _connect_once(self) -> None:
         try:
-            self._websocket = await connect(
+            self._websocket = await _SameOriginConnect(
                 self.config.websocket_url,
                 additional_headers=self._additional_headers,
                 open_timeout=self._open_timeout,
@@ -251,7 +283,7 @@ class MattermostWebSocketClient:
                 close_timeout=self._close_timeout,
                 max_size=self._max_size,
             )
-        except (OSError, InvalidURI, WebSocketException) as exc:
+        except (OSError, EOFError, WebSocketException) as exc:
             raise WebSocketConnectionError(
                 "Failed to open Mattermost WebSocket connection."
             ) from exc

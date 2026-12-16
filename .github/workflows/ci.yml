@@ -3,42 +3,90 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
-  checks:
+  quality:
+    name: Code quality and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          python-version: "3.15"
+      - run: uv sync --locked --all-groups
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff check --select S src
+      - run: uv run --no-sync mypy src tests
+      - name: Audit locked dependencies
+        run: |
+          uv export --locked --all-groups --no-emit-project --format requirements-txt --output-file requirements-ci.txt > /dev/null
+          uvx pip-audit --require-hashes --disable-pip -r requirements-ci.txt
+
+  unit:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
-
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - os: windows-latest
+            python: "3.15"
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v10.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: ${{ matrix.python-version }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --all-groups
+      - run: uv run --no-sync pytest -W error -m "not integration" --cov --cov-report=term-missing --cov-report=xml --cov-report=html
+      - run: uv run --no-sync python tests/check_coverage.py
+      - name: Upload coverage reports
+        if: always() && runner.os == 'Linux' && matrix.python == '3.15'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: |
+            coverage.xml
+            htmlcov/
+          if-no-files-found: error
+          retention-days: 14
 
-      - name: Install dependencies
-        run: uv sync --all-groups --locked --python ${{ matrix.python-version }}
-
-      - name: Check formatting
-        run: uv run ruff format --check .
-
-      - name: Run linter
-        run: uv run ruff check .
-
-      - name: Run type checks
-        run: uv run mypy src tests
-
-      - name: Run tests
-        run: uv run pytest
+  integration:
+    name: Mattermost ${{ matrix.mattermost }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Minimum supported series, active ESR and latest stable.
+        mattermost: ["10.11.26", "11.7.16", "12.1.1"]
+    env:
+      COMPOSE_FILE: docker-compose.integration.yml
+      MATTERAIO_MM_VERSION: ${{ matrix.mattermost }}
+      MATTERAIO_RUN_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          python-version: "3.15"
+      - run: uv sync --locked --all-groups
+      - run: docker compose up -d
+      - run: uv run --no-sync pytest tests/integration -m integration
+      - if: failure()
+        run: docker compose ps -a
+      - if: always()
+        run: docker compose down -v

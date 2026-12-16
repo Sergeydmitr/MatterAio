@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 
 import httpx
@@ -232,11 +233,14 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/channels")
             self.assertEqual(
-                request.read(),
-                (
-                    b'{"team_id":"team-1","name":"incidents",'
-                    b'"display_name":"Incidents","type":"P","purpose":"On-call"}'
-                ),
+                json.loads(request.read()),
+                {
+                    "team_id": "team-1",
+                    "name": "incidents",
+                    "display_name": "Incidents",
+                    "type": "P",
+                    "purpose": "On-call",
+                },
             )
             return httpx.Response(
                 201,
@@ -273,12 +277,14 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "PUT")
             self.assertEqual(request.url.path, "/api/v4/channels/channel-1")
             self.assertEqual(
-                request.read(),
-                (
-                    b'{"id":"channel-1","name":"engineering",'
-                    b'"display_name":"Engineering","purpose":"Build",'
-                    b'"header":"Deploy notes"}'
-                ),
+                json.loads(request.read()),
+                {
+                    "id": "channel-1",
+                    "name": "engineering",
+                    "display_name": "Engineering",
+                    "purpose": "Build",
+                    "header": "Deploy notes",
+                },
             )
             return httpx.Response(
                 200,
@@ -312,8 +318,7 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(request.method, "PUT")
             self.assertEqual(request.url.path, "/api/v4/channels/channel-1/patch")
             self.assertEqual(
-                request.read(),
-                b'{"display_name":"Engineering","autotranslation":true}',
+                json.loads(request.read()), {"display_name": "Engineering", "autotranslation": True}
             )
             return httpx.Response(
                 200,
@@ -407,13 +412,15 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
             if len(calls) == 2:
                 self.assertEqual(request.method, "POST")
                 self.assertEqual(request.url.path, "/api/v4/channels/channel-1/members")
-                self.assertEqual(request.read(), b'{"user_id":"user-1","post_root_id":"post-1"}')
+                self.assertEqual(
+                    json.loads(request.read()), {"user_id": "user-1", "post_root_id": "post-1"}
+                )
                 return httpx.Response(201, json=_channel_member_payload())
 
             if len(calls) == 3:
                 self.assertEqual(request.method, "POST")
                 self.assertEqual(request.url.path, "/api/v4/channels/channel-1/members")
-                self.assertEqual(request.read(), b'{"user_id":"user-2"}')
+                self.assertEqual(json.loads(request.read()), {"user_id": "user-2"})
                 return httpx.Response(201, json=_channel_member_payload(user_id="user-2"))
 
             if len(calls) == 4:
@@ -457,7 +464,7 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
             if len(calls) == 1:
                 self.assertEqual(request.method, "POST")
                 self.assertEqual(request.url.path, "/api/v4/channels/direct")
-                self.assertEqual(request.read(), b'["user-1","user-2"]')
+                self.assertEqual(json.loads(request.read()), ["user-1", "user-2"])
                 return httpx.Response(
                     201,
                     json=_channel_payload(
@@ -471,7 +478,7 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
 
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/channels/group")
-            self.assertEqual(request.read(), b'["user-1","user-2","user-3"]')
+            self.assertEqual(json.loads(request.read()), ["user-1", "user-2", "user-3"])
             return httpx.Response(
                 201,
                 json=_channel_payload(
@@ -505,7 +512,7 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
             if len(calls) == 1:
                 self.assertEqual(request.method, "POST")
                 self.assertEqual(request.url.path, "/api/v4/teams/team-1/channels/search")
-                self.assertEqual(request.read(), b'{"term":"town"}')
+                self.assertEqual(json.loads(request.read()), {"term": "town"})
                 return httpx.Response(201, json=[_channel_payload()])
 
             if len(calls) == 2:
@@ -513,8 +520,14 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request.url.path, "/api/v4/channels/search")
                 self.assertEqual(request.url.params["system_console"], "false")
                 self.assertEqual(
-                    request.read(),
-                    b'{"term":"eng","team_ids":["team-1"],"public":true,"page":1,"per_page":20}',
+                    json.loads(request.read()),
+                    {
+                        "term": "eng",
+                        "team_ids": ["team-1"],
+                        "public": True,
+                        "page": 1,
+                        "per_page": 20,
+                    },
                 )
                 return httpx.Response(
                     200,
@@ -523,7 +536,7 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
 
             self.assertEqual(request.method, "POST")
             self.assertEqual(request.url.path, "/api/v4/channels/group/search")
-            self.assertEqual(request.read(), b'{"term":"sergey"}')
+            self.assertEqual(json.loads(request.read()), {"term": "sergey"})
             return httpx.Response(
                 200,
                 json=[
@@ -617,3 +630,37 @@ class ChannelsResourceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(unread.mention_count, 1)
         self.assertEqual(pinned.order, ["post-1"])
         self.assertEqual(pinned.posts["post-1"].message, "Pinned")
+
+    async def test_member_iterator_does_not_prefetch(self) -> None:
+        calls: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            calls.append(request.url.params["page"])
+            return httpx.Response(200, json=[_channel_member_payload()])
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(handler)
+        ) as client:
+            async for member in client.channels.iter_members("channel-1", per_page=1):
+                self.assertEqual(member.user_id, "user-1")
+                break
+        self.assertEqual(calls, ["0"])
+
+    async def test_invalid_pagination_is_rejected_before_fetching(self) -> None:
+        def unexpected(request: httpx.Request) -> httpx.Response:
+            raise AssertionError("Invalid pagination reached the server")
+
+        async with MattermostClient(
+            "https://example.org", transport=httpx.MockTransport(unexpected)
+        ) as client:
+            with self.assertRaises(ValueError):
+                await client.channels.list("team", page=-1)
+            with self.assertRaises(ValueError):
+                await client.channels.search_all("example", per_page=0)
+            with self.assertRaises(ValueError):
+                await anext(client.channels.iter_members("channel", per_page=201))
+
+    async def test_member_iterator_finishes_on_empty_page(self) -> None:
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, json=[]))
+        async with MattermostClient("https://example.org", transport=transport) as client:
+            self.assertEqual([m async for m in client.channels.iter_members("channel")], [])

@@ -4,7 +4,7 @@ import builtins
 from collections.abc import AsyncIterator
 from typing import TYPE_CHECKING
 
-from ._pagination import validate_optional_page_args, validate_page_args
+from ._pagination import iter_items, validate_optional_page_args, validate_page_args
 from ._paths import quote_path
 from .models import (
     Channel,
@@ -63,7 +63,7 @@ class ChannelsResource:
             "POST",
             "/channels",
             Channel,
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
 
     async def list(
@@ -74,15 +74,11 @@ class ChannelsResource:
         per_page: int = 60,
     ) -> builtins.list[Channel]:
         validate_page_args(page, per_page)
-        response = await self._client._request(
+        return await self._client._request_list(
             "GET",
             f"/teams/{quote_path(team_id)}/channels",
-            params={"page": page, "per_page": per_page},
-        )
-        return self._client._validate_model_list_data(
-            response,
             Channel,
-            self._client._response_json(response),
+            params={"page": page, "per_page": per_page},
         )
 
     async def iter_all(
@@ -92,19 +88,12 @@ class ChannelsResource:
         page: int = 0,
         per_page: int = 60,
     ) -> AsyncIterator[Channel]:
-        validate_page_args(page, per_page)
-        current_page = page
-        while True:
-            channels = await self.list(team_id, page=current_page, per_page=per_page)
-            if not channels:
-                break
-
-            for channel in channels:
-                yield channel
-
-            if len(channels) < per_page:
-                break
-            current_page += 1
+        async for channel in iter_items(
+            lambda number, size: self.list(team_id, page=number, per_page=size),
+            page=page,
+            per_page=per_page,
+        ):
+            yield channel
 
     async def update(
         self,
@@ -126,7 +115,7 @@ class ChannelsResource:
             "PUT",
             f"/channels/{quote_path(channel_id)}",
             Channel,
-            json=payload.model_dump(),
+            json=payload,
         )
 
     async def patch(
@@ -154,7 +143,7 @@ class ChannelsResource:
             "PUT",
             f"/channels/{quote_path(channel_id)}/patch",
             Channel,
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
 
     async def delete(self, channel_id: str, *, permanent: bool = False) -> StatusOK:
@@ -196,15 +185,11 @@ class ChannelsResource:
         per_page: int = 60,
     ) -> builtins.list[ChannelMember]:
         validate_page_args(page, per_page)
-        response = await self._client._request(
+        return await self._client._request_list(
             "GET",
             f"/channels/{quote_path(channel_id)}/members",
-            params={"page": page, "per_page": per_page},
-        )
-        return self._client._validate_model_list_data(
-            response,
             ChannelMember,
-            self._client._response_json(response),
+            params={"page": page, "per_page": per_page},
         )
 
     async def iter_members(
@@ -214,19 +199,12 @@ class ChannelsResource:
         page: int = 0,
         per_page: int = 60,
     ) -> AsyncIterator[ChannelMember]:
-        validate_page_args(page, per_page)
-        current_page = page
-        while True:
-            members = await self.list_members(channel_id, page=current_page, per_page=per_page)
-            if not members:
-                break
-
-            for member in members:
-                yield member
-
-            if len(members) < per_page:
-                break
-            current_page += 1
+        async for member in iter_items(
+            lambda number, size: self.list_members(channel_id, page=number, per_page=size),
+            page=page,
+            per_page=per_page,
+        ):
+            yield member
 
     async def add_member(
         self,
@@ -240,7 +218,7 @@ class ChannelsResource:
             "POST",
             f"/channels/{quote_path(channel_id)}/members",
             ChannelMember,
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
 
     async def remove_member(self, channel_id: str, user_id: str) -> StatusOK:
@@ -268,15 +246,8 @@ class ChannelsResource:
 
     async def search(self, team_id: str, term: str) -> builtins.list[Channel]:
         payload = ChannelSearchRequest(term=term)
-        response = await self._client._request(
-            "POST",
-            f"/teams/{quote_path(team_id)}/channels/search",
-            json=payload.model_dump(),
-        )
-        return self._client._validate_model_list_data(
-            response,
-            Channel,
-            self._client._response_json(response),
+        return await self._client._request_list(
+            "POST", f"/teams/{quote_path(team_id)}/channels/search", Channel, json=payload
         )
 
     async def search_all(
@@ -315,27 +286,19 @@ class ChannelsResource:
             include_search_by_id=include_search_by_id,
             exclude_remote=exclude_remote,
         )
-        response = await self._client._request(
+        return await self._client._request_list(
             "POST",
             "/channels/search",
+            Channel,
+            envelope="channels",
             params={"system_console": system_console},
-            json=payload.model_dump(exclude_none=True),
+            json=payload,
         )
-        data = self._client._response_json(response)
-        channels = data.get("channels") if isinstance(data, dict) else data
-        return self._client._validate_model_list_data(response, Channel, channels)
 
     async def search_group(self, term: str) -> builtins.list[Channel]:
         payload = ChannelSearchRequest(term=term)
-        response = await self._client._request(
-            "POST",
-            "/channels/group/search",
-            json=payload.model_dump(),
-        )
-        return self._client._validate_model_list_data(
-            response,
-            Channel,
-            self._client._response_json(response),
+        return await self._client._request_list(
+            "POST", "/channels/group/search", Channel, json=payload
         )
 
     async def stats(self, channel_id: str) -> ChannelStats:
