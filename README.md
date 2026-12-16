@@ -2,7 +2,7 @@
 
 # MatterAio
 
-English · [Русский](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ru.md) · [API reference](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md) · [Changelog](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md)
+English · [Русский](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ru.md) · [API reference](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md) · [Changelog](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md) · [Examples](https://github.com/Sergeydmitr/MatterAio/tree/main/examples)
 
 [![PyPI](https://img.shields.io/pypi/v/matteraio)](https://pypi.org/project/matteraio/)
 [![Python 3.11–3.15](https://img.shields.io/badge/Python-3.11%E2%80%933.15-3776AB)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
