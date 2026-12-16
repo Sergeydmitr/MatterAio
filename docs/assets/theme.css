@@ -1,32 +1,64 @@
 :root {
-  --md-primary-fg-color: #091831;
-  --md-primary-bg-color: #f3f9ff;
+  --aio-navy: #091831;
+  --aio-teal: #38dfcc;
+  --aio-blue: #77baff;
+  --aio-ice: #f3f9ff;
+  --aio-ocean: #123e59;
 }
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: var(--aio-ocean);
+  --md-primary-bg-color: var(--aio-ice);
+  --md-typeset-a-color: #125987;
+  --md-accent-fg-color: #006d68;
+  --md-code-bg-color: var(--aio-ice);
+}
+
 [data-md-color-scheme="slate"] {
-  --md-typeset-a-color: #38dfcc;
+  --md-primary-fg-color: var(--aio-teal);
+  --md-primary-bg-color: var(--aio-navy);
+  --md-typeset-a-color: var(--aio-blue);
+  --md-accent-fg-color: var(--aio-teal);
+  --md-code-bg-color: var(--aio-navy);
 }
-.md-tabs__link:hover, .md-tabs__item--active .md-tabs__link { color: #38dfcc; }
+
 .md-typeset .hero {
-  background: linear-gradient(115deg, #091831 35%, #123e59);
-  border-radius: .7rem;
-  color: #e5f3ff;
-  padding: clamp(1.2rem, 5vw, 3rem);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  background: linear-gradient(115deg, var(--aio-navy) 35%, var(--aio-ocean));
+  border-radius: 1rem;
+  color: var(--aio-ice);
+  padding: clamp(1rem, 4vw, 2.6rem);
 }
+.md-typeset .hero > div { min-width: 0; }
+.md-typeset .hero > div > :first-child { margin-top: 0; }
+.md-typeset .hero > div > :last-child { margin-bottom: 0; }
 .md-typeset .hero h1 {
-  color: #fff;
-  font-size: clamp(2rem, 7vw, 3.6rem);
+  color: var(--aio-ice);
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
   font-weight: 700;
   letter-spacing: -.05em;
+  line-height: 1.1;
   margin: 0;
 }
-.md-typeset .hero h1 span { color: #38dfcc; }
-.md-typeset .hero p { max-width: 34rem; }
+.md-typeset .hero h1 span { color: var(--aio-teal); }
+.md-typeset .hero strong { color: var(--aio-ice); font-size: 1.05rem; }
+.md-typeset .hero .highlight { color: var(--md-code-fg-color); }
+.md-typeset .hero p > a { color: var(--aio-teal); }
+.md-typeset .hero p > a:hover { color: var(--aio-ice); }
 .md-typeset .hero .md-button {
-  border-color: #38dfcc;
-  color: #38dfcc;
+  background: transparent;
+  border: .075rem solid var(--aio-teal);
   margin: .25rem .4rem 0 0;
 }
-.md-typeset .hero .md-button--primary, .md-typeset .hero .md-button:hover {
-  background: #38dfcc;
-  color: #091831;
+.md-typeset .hero p > .md-button--primary,
+.md-typeset .hero p > .md-button:is(:hover, :focus-visible) {
+  background: var(--aio-teal);
+  color: var(--aio-navy);
+}
+.md-typeset .grid.cards .twemoji {
+  color: var(--md-accent-fg-color);
+  margin-inline-end: .25rem;
 }

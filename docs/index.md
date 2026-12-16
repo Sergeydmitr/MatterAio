@@ -7,43 +7,77 @@ hide:
 
 <div class="hero" markdown>
 
+<div markdown>
+
 # Matter<span>Aio</span>
 
 **Async Python client for Mattermost**
 
-Send build notifications, read channel history and respond to messages in real time.
-Use the Mattermost REST API v4 and WebSocket events with typed Pydantic models.
+Send a build notification, follow a thread or reply to a message as it arrives.
+Use REST API v4 and WebSocket events with typed Pydantic models.
 
-[Send your first post](quickstart.md){ .md-button .md-button--primary }
-[Explore the API](endpoints.md){ .md-button }
+[Get started](quickstart.md){ .md-button .md-button--primary }
+[API reference](endpoints.md){ .md-button }
+
+</div>
+
+<div markdown>
+
+```python title="Inside a MattermostClient session"
+post = await client.posts.create(
+    channel_id=channel_id,
+    message="Build passed!",
+)
+print(post.id)
+```
+
+[Run the full example →](quickstart.md#publish-a-greeting)
+
+</div>
 
 </div>
 
 ## Install with Python 3.11+
 
-```bash
-python -m pip install matteraio
-```
+=== "pip"
+
+    ```bash
+    python -m pip install matteraio
+    ```
+
+=== "uv"
+
+    ```bash
+    uv add matteraio
+    ```
+
+=== "Poetry"
+
+    ```bash
+    poetry add matteraio
+    ```
+
+## What do you want to build?
 
 <div class="grid cards" markdown>
 
--   **Build a bot**
+-   :material-robot-outline: **A command bot**
 
     ---
 
-    Listen for `!ping` and reply in the same thread with a WebSocket event handler.
+    Listen for `!ping`, ignore the bot’s own messages and reply in the original thread.
 
-    [Build a command bot →](bot.md)
+    [Build a bot →](bot.md)
 
--   **Read channel history**
+-   :material-history: **A channel history reader**
 
     ---
 
-    Iterate over posts with `async for` and stop after 25 results.
+    Fetch posts in pages of ten and stop after 25 results with `async for`.
 
     [Try async pagination →](examples.md#pagination)
 
--   **Share a file**
+-   :material-paperclip: **A file integration**
 
     ---
 
@@ -51,16 +85,8 @@ python -m pip install matteraio
 
     [Work with files →](examples.md#upload)
 
--   **Check compatibility**
-
-    ---
-
-    Review supported Mattermost versions and differences between server releases.
-
-    [See the server matrix →](compatibility.md)
-
 </div>
 
-[PyPI](https://pypi.org/project/matteraio/) ·
+[Server compatibility](compatibility.md) · [PyPI](https://pypi.org/project/matteraio/) ·
 [Report an issue](https://github.com/Sergeydmitr/MatterAio/issues) ·
 [Русский README](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ru.md)

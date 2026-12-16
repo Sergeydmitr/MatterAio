@@ -35,24 +35,39 @@ read -rsp "Mattermost bot token: " MM_TOKEN && echo
 export MM_TOKEN
 ```
 
-Keep your token out of source control. Use a secret manager for deployed bots.
+!!! note "Running outside a test channel"
+    Each run publishes a real message. Check the channel ID before running the script.
+    Keep the token out of source control and use a secret manager for deployed bots.
 
 ## Publish a greeting
 
-Save this as `send_message.py`. Each run creates one post in the selected channel.
+Save this as `send_message.py`. The highlighted call returns a typed `Post`.
 
-```python
+```python title="send_message.py" hl_lines="11-13"
 --8<-- "send_message.py"
 ```
 
-Run it in the same shell with your project environment active.
+Run it in the same shell using the package manager you chose above.
 
-```bash
-python send_message.py
-```
+=== "pip"
 
-With uv, use `uv run python send_message.py`. With Poetry, use
-`poetry run python send_message.py`. Look for **Hello from MatterAio!** in the
+    ```bash
+    python send_message.py
+    ```
+
+=== "uv"
+
+    ```bash
+    uv run python send_message.py
+    ```
+
+=== "Poetry"
+
+    ```bash
+    poetry run python send_message.py
+    ```
+
+Look for **Hello from MatterAio!** in the
 channel and the post ID in your terminal.
 
 ## Next steps

@@ -3,9 +3,20 @@
 MatterAio exposes one async resource object per Mattermost API area. Methods stay close to
 Mattermost API v4 paths and return typed Pydantic models.
 
-REST documentation is split by Mattermost API area, with one file per resource.
-Returned structures are Pydantic models. Mattermost response fields that are not listed in
-these models are ignored by MatterAio.
+## Read a typed response
+
+Inside an open [client session](quickstart.md#publish-a-greeting), look up a post
+by ID and access its fields directly.
+
+```python
+from matteraio import Post
+
+post: Post = await client.posts.get(post_id)
+print(post.channel_id, post.message)
+```
+
+The client validates the response against the `Post` model and ignores unknown
+fields. See [Posts](endpoints/posts.md) for thread, history and search methods.
 
 ## Client Lifecycle
 

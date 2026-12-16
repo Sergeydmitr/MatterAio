@@ -32,7 +32,7 @@ nav = [
 ]
 
 [project.theme]
-variant = "classic"
+variant = "modern"
 logo = "assets/mark.svg"
 favicon = "assets/mark.svg"
 font = false
@@ -41,12 +41,18 @@ features = [
     "navigation.sections",
     "navigation.top",
     "content.code.copy",
+    "content.tabs.link",
+    "navigation.footer",
     "search.highlight",
 ]
 palette = [
     { "scheme" = "default", "primary" = "custom", "accent" = "teal", "toggle" = { "icon" = "material/weather-night", "name" = "Dark mode" } },
     { "scheme" = "slate", "primary" = "custom", "accent" = "teal", "toggle" = { "icon" = "material/weather-sunny", "name" = "Light mode" } },
 ]
+
+[project.markdown_extensions."pymdownx.emoji"]
+emoji_generator = "zensical.extensions.emoji.to_svg"
+emoji_index = "zensical.extensions.emoji.twemoji"
 
 [project.markdown_extensions."attr_list"]
 
