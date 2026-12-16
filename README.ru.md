@@ -5,11 +5,13 @@
 [English](https://github.com/Sergeydmitr/MatterAio/blob/main/README.md) · [Документация](https://sergeydmitr.github.io/MatterAio/) · Русский · [Справочник API](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md) · [История изменений](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md) · [Примеры](https://github.com/Sergeydmitr/MatterAio/tree/main/examples)
 
 [![PyPI](https://img.shields.io/pypi/v/matteraio)](https://pypi.org/project/matteraio/)
-[![Python 3.11–3.15](https://img.shields.io/badge/Python-3.11%E2%80%933.15-3776AB)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
+[![Python](https://img.shields.io/pypi/pyversions/matteraio)](https://pypi.org/project/matteraio/)
 [![Mattermost 10.11+](https://img.shields.io/badge/Mattermost-10.11%2B-316CF4)](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/compatibility.md)
 [![CI](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
+[![Documentation](https://github.com/Sergeydmitr/MatterAio/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/docs.yml?query=branch%3Amain)
+[![Package](https://github.com/Sergeydmitr/MatterAio/actions/workflows/package.yml/badge.svg?branch=main)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/package.yml?query=branch%3Amain)
 [![Coverage thresholds](https://img.shields.io/badge/coverage_min-95%25_lines_%7C_90%25_branches-087F5B)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
-[![Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-555)](https://github.com/Sergeydmitr/MatterAio/blob/main/LICENSE)
+[![License](https://img.shields.io/github/license/Sergeydmitr/MatterAio)](https://github.com/Sergeydmitr/MatterAio/blob/main/LICENSE)
 [![Загрузки за месяц](https://img.shields.io/pypi/dm/matteraio)](https://pypistats.org/packages/matteraio)
 [![Context7 Verified](https://img.shields.io/badge/Context7-Verified-16803c)](https://context7.com/sergeydmitr/matteraio)
 
