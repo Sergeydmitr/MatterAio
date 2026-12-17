@@ -2,7 +2,9 @@
 
 # MatterAio
 
-English · [Documentation](https://sergeydmitr.github.io/MatterAio/) · [Русский](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ru.md) · [API reference](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md) · [Changelog](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md) · [Examples](https://github.com/Sergeydmitr/MatterAio/tree/main/examples)
+English · [Русский](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ru.md) · [Deutsch](https://github.com/Sergeydmitr/MatterAio/blob/main/README.de.md) · [Français](https://github.com/Sergeydmitr/MatterAio/blob/main/README.fr.md) · [日本語](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ja.md) · [简体中文](https://github.com/Sergeydmitr/MatterAio/blob/main/README.zh-CN.md)
+
+[Documentation](https://sergeydmitr.github.io/MatterAio/) · [API reference](https://sergeydmitr.github.io/MatterAio/endpoints/) · [Changelog](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md) · [Examples](https://github.com/Sergeydmitr/MatterAio/tree/main/examples)
 
 [![PyPI](https://img.shields.io/pypi/v/matteraio)](https://pypi.org/project/matteraio/)
 [![Python](https://img.shields.io/pypi/pyversions/matteraio)](https://pypi.org/project/matteraio/)
@@ -152,10 +154,11 @@ After editing guides or example scripts, refresh the Markdown for Context7 and c
 python scripts/build_ai_docs.py --update
 ```
 
-Preview the documentation locally
+Build both languages and preview the site at [localhost:8000](http://localhost:8000/).
 
 ```bash
-uv run --locked --only-group docs zensical serve
+uv run --locked --only-group docs python scripts/build_docs.py
+python -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
 From the repository root, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run the local checks.

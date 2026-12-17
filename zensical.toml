@@ -72,3 +72,9 @@ check_paths = true
 
 [project.markdown_extensions."pymdownx.tabbed"]
 alternate_style = true
+
+[project.extra]
+alternate = [
+    { name = "English", link = "https://sergeydmitr.github.io/MatterAio/", lang = "en" },
+    { name = "Русский", link = "https://sergeydmitr.github.io/MatterAio/ru/", lang = "ru" },
+]

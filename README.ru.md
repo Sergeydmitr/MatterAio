@@ -2,11 +2,13 @@
 
 # MatterAio
 
-[English](https://github.com/Sergeydmitr/MatterAio/blob/main/README.md) · [Документация](https://sergeydmitr.github.io/MatterAio/) · Русский · [Справочник API](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints.md) · [История изменений](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md) · [Примеры](https://github.com/Sergeydmitr/MatterAio/tree/main/examples)
+[English](https://github.com/Sergeydmitr/MatterAio/blob/main/README.md) · Русский · [Deutsch](https://github.com/Sergeydmitr/MatterAio/blob/main/README.de.md) · [Français](https://github.com/Sergeydmitr/MatterAio/blob/main/README.fr.md) · [日本語](https://github.com/Sergeydmitr/MatterAio/blob/main/README.ja.md) · [简体中文](https://github.com/Sergeydmitr/MatterAio/blob/main/README.zh-CN.md)
+
+[Документация](https://sergeydmitr.github.io/MatterAio/ru/) · [Справочник API](https://sergeydmitr.github.io/MatterAio/ru/endpoints/) · [История изменений](https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md) · [Примеры](https://github.com/Sergeydmitr/MatterAio/tree/main/examples)
 
 [![PyPI](https://img.shields.io/pypi/v/matteraio)](https://pypi.org/project/matteraio/)
 [![Python](https://img.shields.io/pypi/pyversions/matteraio)](https://pypi.org/project/matteraio/)
-[![Mattermost 10.11+](https://img.shields.io/badge/Mattermost-10.11%2B-316CF4)](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/compatibility.md)
+[![Mattermost 10.11+](https://img.shields.io/badge/Mattermost-10.11%2B-316CF4)](https://sergeydmitr.github.io/MatterAio/ru/compatibility/)
 [![CI](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/ci.yml?query=branch%3Amain)
 [![Documentation](https://github.com/Sergeydmitr/MatterAio/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/docs.yml?query=branch%3Amain)
 [![Package](https://github.com/Sergeydmitr/MatterAio/actions/workflows/package.yml/badge.svg?branch=main)](https://github.com/Sergeydmitr/MatterAio/actions/workflows/package.yml?query=branch%3Amain)
@@ -122,7 +124,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Диспетчер проходит аутентификацию при запуске. В разделе [WebSocket](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/endpoints/websocket.md) описаны типизированные события, фильтры и повторное подключение.
+Диспетчер проходит аутентификацию при запуске. В разделе [WebSocket](https://sergeydmitr.github.io/MatterAio/ru/endpoints/websocket/) описаны типизированные события, фильтры и повторное подключение.
 
 ## Обработка ошибок
 
@@ -136,7 +138,7 @@ asyncio.run(main())
 
 ## Совместимость
 
-MatterAio 1.2.0 поддерживает Mattermost начиная с 10.11. CI проверяет минимальную ветку, действующие версии с расширенной поддержкой (ESR) и актуальную стабильную ветку. Поддержка 10.11 со стороны Mattermost завершена. Для рабочих систем выберите поддерживаемую версию. Подробнее см. [матрицу серверов и различия API](https://github.com/Sergeydmitr/MatterAio/blob/main/docs/compatibility.md).
+MatterAio 1.2.0 поддерживает Mattermost начиная с 10.11. CI проверяет минимальную ветку, действующие версии с расширенной поддержкой (ESR) и актуальную стабильную ветку. Поддержка 10.11 со стороны Mattermost завершена. Для рабочих систем выберите поддерживаемую версию. Подробнее см. [матрицу серверов и различия API](https://sergeydmitr.github.io/MatterAio/ru/compatibility/).
 
 CI запускает Python 3.11–3.15 на Ubuntu и Python 3.15 на Windows. Для каждой платформы выбирается последний доступный стабильный патч.
 
@@ -152,10 +154,11 @@ CI запускает Python 3.11–3.15 на Ubuntu и Python 3.15 на Windows
 python scripts/build_ai_docs.py --update
 ```
 
-Локальный просмотр документации
+Соберите обе версии и откройте [локальный сайт](http://localhost:8000/ru/).
 
 ```bash
-uv run --locked --only-group docs zensical serve
+uv run --locked --only-group docs python scripts/build_docs.py
+python -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
 Установите [uv](https://docs.astral.sh/uv/getting-started/installation/) и запустите проверки из корня репозитория.

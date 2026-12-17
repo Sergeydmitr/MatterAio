@@ -97,7 +97,10 @@ target-version = "py311"
 
 [tool.ruff.format]
 # Zensical snippet directives inside Python fences must stay verbatim.
-exclude = ["docs/bot.md", "docs/examples.md", "docs/quickstart.md"]
+exclude = [
+    "docs/bot.md", "docs/examples.md", "docs/quickstart.md",
+    "docs-ru/bot.md", "docs-ru/examples.md", "docs-ru/quickstart.md",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]

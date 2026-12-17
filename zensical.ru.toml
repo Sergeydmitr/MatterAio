@@ -1,0 +1,83 @@
+[project]
+docs_dir = "docs-ru"
+site_dir = "site/ru"
+site_name = "MatterAio"
+site_description = "Асинхронный клиент Mattermost на Python. REST API v4, события WebSocket, модели Pydantic и примеры ботов."
+site_url = "https://sergeydmitr.github.io/MatterAio/ru/"
+repo_url = "https://github.com/Sergeydmitr/MatterAio"
+repo_name = "Sergeydmitr/MatterAio"
+extra_css = [
+    "assets/theme.css",
+]
+nav = [
+    { "Главная" = "index.md" },
+    { "Быстрый старт" = "quickstart.md" },
+    { "Руководства" = [
+        { "Создание бота" = "bot.md" },
+        { "Примеры кода" = "examples.md" },
+    ] },
+    { "Справочник API" = [
+        { "Клиент и ошибки" = "endpoints.md" },
+        { "Пользователи и аутентификация" = "endpoints/users.md" },
+        { "Команды" = "endpoints/teams.md" },
+        { "Каналы" = "endpoints/channels.md" },
+        { "Сообщения" = "endpoints/posts.md" },
+        { "Реакции" = "endpoints/reactions.md" },
+        { "Файлы" = "endpoints/files.md" },
+        { "События WebSocket" = "endpoints/websocket.md" },
+    ] },
+    { "Совместимость" = [
+        { "Версии сервера" = "compatibility.md" },
+        { "Исходное состояние 1.2.0" = "baseline-1.2.0.md" },
+    ] },
+    { "История изменений (EN)" = "https://github.com/Sergeydmitr/MatterAio/blob/main/CHANGELOG.md" },
+]
+
+[project.theme]
+language = "ru"
+variant = "modern"
+logo = "assets/mark.svg"
+favicon = "assets/mark.svg"
+font = false
+features = [
+    "navigation.tabs",
+    "navigation.sections",
+    "navigation.top",
+    "content.code.copy",
+    "content.tabs.link",
+    "navigation.footer",
+    "search.highlight",
+]
+palette = [
+    { "scheme" = "default", "primary" = "custom", "accent" = "teal", "toggle" = { "icon" = "material/weather-night", "name" = "Тёмная тема" } },
+    { "scheme" = "slate", "primary" = "custom", "accent" = "teal", "toggle" = { "icon" = "material/weather-sunny", "name" = "Светлая тема" } },
+]
+
+[project.markdown_extensions."pymdownx.emoji"]
+emoji_generator = "zensical.extensions.emoji.to_svg"
+emoji_index = "zensical.extensions.emoji.twemoji"
+
+[project.markdown_extensions."attr_list"]
+
+[project.markdown_extensions."md_in_html"]
+
+[project.markdown_extensions."admonition"]
+
+[project.markdown_extensions."pymdownx.highlight"]
+
+[project.markdown_extensions."pymdownx.snippets"]
+base_path = [
+    "examples",
+]
+check_paths = true
+
+[project.markdown_extensions."pymdownx.superfences"]
+
+[project.markdown_extensions."pymdownx.tabbed"]
+alternate_style = true
+
+[project.extra]
+alternate = [
+    { name = "English", link = "https://sergeydmitr.github.io/MatterAio/", lang = "en" },
+    { name = "Русский", link = "https://sergeydmitr.github.io/MatterAio/ru/", lang = "ru" },
+]
